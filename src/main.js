@@ -26,7 +26,7 @@ const S = {
     Object.keys(counts).map((key) => [key, countFor(key, qs.get(key))]),
   ),
   events: Math.max(0, Math.min(8, Number(qs.get('events') ?? 2))),
-  px: Math.max(0, Math.min(6, Math.round(Number(qs.get('px')) || 0))),
+  px: Math.max(0, Math.min(6, Math.round(Number(qs.get('px') ?? 1) || 0))),
   rotation: 0,
   tilt: 0,
   magnification: 100,
@@ -37,7 +37,7 @@ const S = {
   realTime: qs.get('realtime') === '1',
   cycle: qs.get('cycle') === '1',
   aurora: qs.get('aurora') !== '0',
-  auto: qs.get('auto') === '1',
+  auto: qs.get('auto') !== '0',
   autoSpeed: 100,
   music: qs.get('music') === '1',
   volume: +(qs.get('volume') ?? 32),
@@ -130,10 +130,8 @@ const VIEWS = {
     panY: 50,
   },
 };
-let activeView = 'village';
 if (qs.get('view') && VIEWS[qs.get('view')]) {
   const iv = VIEWS[qs.get('view')];
-  activeView = qs.get('view');
   S.yawU = iv.yaw;
   S.elevU = iv.elev;
   S.zoom = iv.zoom;
@@ -743,6 +741,9 @@ const cameraControls = [
 ];
 function resetCamera() {
   for (const [key, , , , , initial] of cameraControls) S[key] = initial;
+  S.autoSpeed = 100;
+  document.getElementById('u_speed').value = 100;
+  document.getElementById('v_speed').textContent = '100%';
   goView('village');
 }
 function renderStyle(value) {
@@ -754,34 +755,9 @@ function renderStyle(value) {
   }
   if (before !== S.px) resize();
 }
-function sceneAction(key) {
-  if (['person', 'skater', 'dog', 'cat'].includes(key)) {
-    const a =
-      key === 'skater'
-        ? world.auditState.skaters[0]
-        : world.auditState.landActors.find(
-            (a) => a.kind === key && a.p.group.visible,
-          )?.p;
-    if (a) activate({ kind: key }, a.objId);
-  } else if (key === 'gust') activate(null);
-  else activate({ kind: key });
-}
-const actions = {
-  church: 'Ring bell',
-  tree: 'Tree lights',
-  snowman: 'Snowman',
-  gust: 'Wind gust',
-  stall: 'Market',
-  person: 'Wave',
-  skater: 'Spin',
-  cat: 'Cat leap',
-  dog: 'Dog leap',
-};
-
 function goView(key) {
   const v = VIEWS[key];
   if (!v) return;
-  activeView = key;
   camTarget.yaw = v.yaw;
   camTarget.elev = v.elev;
   camTarget.zoom = v.zoom;
@@ -832,30 +808,20 @@ const LIGHT_SLIDERS = [
 
 function buildUI() {
   ui.innerHTML = `
-    <div class="sec-title">Performance</div>
-    <label class="row">Quality<span class="slider-wrap"><input id="u_quality" type="range" min="0" max="3" step="1"><span class="val" id="v_quality" style="min-width:55px"></span></span></label>
-    <label class="row">Max FPS<span class="slider-wrap"><input id="u_fps" type="range" min="15" max="60" step="5"><span class="val" id="v_fps"></span></span></label>
-    <div class="toggles">
-      <label class="tog"><input id="u_adaptive" type="checkbox"> Adaptive</label>
-      <label class="tog"><input id="u_batterySaver" type="checkbox"> Battery saver</label>
+    <div class="switcher" role="group" aria-label="Settings level">
+      <button class="chip" id="basicTab" aria-controls="basic" aria-pressed="true">Basic</button>
+      <button class="chip" id="advancedTab" aria-controls="advanced" aria-pressed="false">Advanced</button>
     </div>
-    <div class="row" id="effective" aria-live="polite"></div>
-    <div class="sec-title">Camera</div>
-    <div class="chips views" id="u_vchips">
-    ${Object.entries(VIEWS)
-      .map(([k, v]) => `<button class="chip" data-v="${k}">${v.label}</button>`)
-      .join('')}
-    <button class="chip" id="resetCam">Reset</button></div>
+    <section id="basic">
+    <div class="sec-title">Display</div>
+    <label class="row">Quality<span class="slider-wrap"><input id="u_quality" type="range" min="0" max="3" step="1"><span class="val" id="v_quality" style="min-width:55px"></span></span></label>
     <label class="row">Render style<span class="slider-wrap"><input id="u_px" type="range" min="0" max="6" step="1"><span class="val" id="v_px"></span></span></label>
-    ${cameraControls.map(([key, label, min, max]) => `<label class="row">${label}<span class="slider-wrap"><input id="u_${key}" type="range" min="${min}" max="${max}" step="1"><span class="val" id="v_${key}"></span></span></label>`).join('')}
-    <details><summary>Village actions</summary><div class="chips">${Object.entries(
-      actions,
-    )
-      .map(
-        ([key, title]) =>
-          `<button class="chip" data-action="${key}">${title}</button>`,
-      )
-      .join('')}</div></details>
+
+    <div id="effective" aria-live="polite"></div>
+    <div class="toggles">
+      <label class="tog"><input id="u_auto" type="checkbox"> Slow sway</label>
+      <label class="tog"><input id="u_aurora" type="checkbox"> Aurora</label>
+    </div>
     <div class="sec-title">Village life</div>
     ${Object.entries(counts)
       .map(
@@ -867,9 +833,33 @@ function buildUI() {
       <span class="val" id="v_${key}">${S[key]}</span></span></label>`,
       )
       .join('')}
+
+    <div class="row">
+      <span>Snow</span>
+      <div class="slider-wrap">
+        <input id="u_snow" type="range" min="0" max="1100" step="1" value="${S.snow}">
+        <span class="val" id="v_snow">${S.snow}%</span>
+      </div>
+    </div>
+
+    <div class="sec-title">Music</div>
     <div class="row"><label class="tog"><input id="u_music" type="checkbox"> Carols</label>
       <span class="slider-wrap"><input id="u_volume" aria-label="Christmas music volume" type="range" min="0" max="100">
       <span class="val" id="v_volume"></span></span></div>
+
+    </section>
+    <section id="advanced" hidden>
+    <div class="sec-title">Performance</div>
+    <label class="row">Max FPS<span class="slider-wrap"><input id="u_fps" type="range" min="15" max="60" step="5"><span class="val" id="v_fps"></span></span></label>
+    <div class="toggles">
+      <label class="tog"><input id="u_adaptive" type="checkbox"> Adaptive</label>
+      <label class="tog"><input id="u_batterySaver" type="checkbox"> Battery saver</label>
+    </div>
+
+    <div class="sec-head"><span class="sec-title">Camera</span><button class="mini-btn" id="resetCam">Reset camera</button></div>
+    ${cameraControls.map(([key, label, min, max]) => `<label class="row">${label}<span class="slider-wrap"><input id="u_${key}" type="range" min="${min}" max="${max}" step="1"><span class="val" id="v_${key}"></span></span></label>`).join('')}
+
+    <label class="row">Sway speed<span class="slider-wrap"><input id="u_speed" type="range" min="10" max="300" step="10" value="100"><span class="val" id="v_speed">100%</span></span></label>
     <div class="sec-title">Time of Day</div>
     <div class="chips" id="u_tchips">
       <button class="chip" data-t="22">Night</button>
@@ -903,14 +893,8 @@ function buildUI() {
     ).join('')}
 
     </details>
-    <div class="sec-title">Weather &amp; Style</div>
-    <div class="row">
-      <span>Snow</span>
-      <div class="slider-wrap">
-        <input id="u_snow" type="range" min="0" max="1100" step="1" value="${S.snow}">
-        <span class="val" id="v_snow">${S.snow}%</span>
-      </div>
-    </div>
+
+    <div class="sec-title">Atmosphere</div>
     <div class="row">
       <span>Wind</span>
       <div class="slider-wrap">
@@ -924,13 +908,12 @@ function buildUI() {
       <input id="u_events" type="range" min="0" max="8" value="${S.events}">
       <span class="val" id="v_events">${S.events}</span>
     </div></div>
-    <div class="toggles">
-      <label class="tog"><input id="u_cycle" type="checkbox"> Day/Night</label>
-      <label class="tog"><input id="u_aurora" type="checkbox" checked> Aurora</label>
-      <label class="tog"><input id="u_auto" type="checkbox" checked> Slow Sway</label>
-      <label class="tog"><input id="u_snd" type="checkbox" checked> Effects</label>
-    </div>
 
+    <div class="toggles">
+      <label class="tog"><input id="u_cycle" type="checkbox"> Day/night</label>
+      <label class="tog"><input id="u_snd" type="checkbox"> Effects</label>
+    </div>
+    </section>
     <div class="help">
       Drag to orbit · Scroll to zoom · Double-click to reset · Press <b>H</b> to toggle HUD
     </div>`;
@@ -943,8 +926,19 @@ function buildUI() {
       S[key] = +e.target.value;
       syncUI();
     };
-  for (const el of ui.querySelectorAll('[data-action]'))
-    el.onclick = () => sceneAction(el.dataset.action);
+  for (const name of ['basic', 'advanced']) {
+    $(name + 'Tab').onclick = () => {
+      for (const id of ['basic', 'advanced']) {
+        $(id).hidden = id !== name;
+        $(id + 'Tab').setAttribute('aria-pressed', String(id === name));
+      }
+      ui.scrollTop = 0;
+    };
+  }
+  $('u_speed').oninput = (e) => {
+    S.autoSpeed = +e.target.value;
+    $('v_speed').textContent = S.autoSpeed + '%';
+  };
   $('u_cycle').checked = S.cycle;
   $('u_aurora').checked = S.aurora;
   $('u_auto').checked = S.auto;
@@ -1026,12 +1020,6 @@ function buildUI() {
     syncUI();
   });
 
-  $('u_vchips').addEventListener('click', (e) => {
-    const btn = e.target.closest('button[data-v]');
-    if (!btn) return;
-    goView(btn.dataset.v);
-  });
-
   uiToggle.addEventListener('click', () => setPanelOpen(!S.uiOpen));
   setPanelOpen(S.uiOpen);
   syncUI();
@@ -1083,9 +1071,6 @@ function syncUI() {
         : !S.realTime && !S.cycle && Math.abs(S.hour - +t) < 0.45;
     b.classList.toggle('active', isAct);
   });
-  document.querySelectorAll('#u_vchips .chip').forEach((b) => {
-    b.classList.toggle('active', b.dataset.v === activeView);
-  });
 }
 
 if (!desktop) buildUI();
@@ -1120,18 +1105,12 @@ window.livelyPropertyListener = function (name, val) {
     syncUI();
     return;
   }
-  if (name.startsWith('do_') && Object.hasOwn(actions, name.slice(3))) {
-    if (val === true || val === 1 || val === 'true') sceneAction(name.slice(3));
-    return;
-  }
+
   if (name === 'windows' || name === 'lamps') {
     S[name === 'windows' ? 'winLight' : 'lampLight'] = Number(val);
     return;
   }
   switch (name) {
-    case 'cameraView':
-      goView(Object.keys(VIEWS)[Number(val)] ?? 'village');
-      break;
     case 'view':
       if (Object.hasOwn(VIEWS, val)) goView(val);
       break;

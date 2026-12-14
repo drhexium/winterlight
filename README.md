@@ -12,13 +12,16 @@ Run [Winterlight-Setup.exe](https://github.com/drhexium/winterlight/releases/lat
 
 The installer is unsigned. Missing components require an internet connection and WinGet from Microsoft App Installer. Setup checks for Lively Wallpaper, Edge WebView2, Visual C++ x64 and .NET Desktop Runtime 9. Windows may ask for approval. Finish any first-run prompts in Lively.
 
-Open **Start → Winterlight Settings**. Change the camera view, rotation, tilt, zoom and position or choose **Reset camera**. **Render style** ranges from Auto to 6×. Larger values give coarser pixels. Scroll to **Village actions** for the bell, tree and character interactions. Changes apply automatically. Close with **Esc**, **Close** or **×**.
+Open **Start → Winterlight Settings**. Changes apply automatically. Close with **Esc**, **Close** or **×**.
+
+- **Basic** has graphics quality, render style, slow sway, northern lights, population, snowfall and carols. New installations start with **1×** rendering and **Slow sway** enabled. Updates keep existing choices.
+- **Advanced** has frame limits, adaptive performance, battery saver, camera rotation, tilt, zoom, panning, sway speed, time, lighting, wind and shooting stars. **Reset camera** restores the manual camera sliders.
 
 Desktop mode has no mouse or keyboard controls. The installer leaves global input preferences in Lively unchanged.
 
 ## Graphics quality
 
-Open **Winterlight Settings → Performance**. Move **Graphics quality** to change the preset immediately. For an older laptop, try **Economy** first. All presets keep the same snow density, population, camera and clock settings.
+Open **Winterlight Settings → Basic**. Move **Graphics quality** to change the preset immediately. For an older laptop, try **Economy** with **Render style → Auto** first. All presets keep the same snow density, population, camera and clock settings.
 
 | Slider | Preset | FPS ceiling | Static shadow map | Main differences |
 |---|---|---:|---:|---|
@@ -37,7 +40,7 @@ Try [Economy](https://drhexium.github.io/winterlight/?quality=1) or [adaptive Ba
 
 ## Interactive browser preview
 
-For an offline preview open `index.html` in the extracted ZIP directly in a WebGL 2 browser. The offline controls open automatically. Click **Settings** at the top right or press **H** to toggle them. Use `index.html?ui=0` for a clean view. Drag to orbit, scroll to zoom, double-click to return home. The keys **1–7** select the village, market, pond, town hall, bridge, church and Merchant Row. Click the tree for a sparkle burst or ring the bell at the church. Sound and camera drift start off.
+For an offline preview open `index.html` in the extracted ZIP directly in a WebGL 2 browser. The offline controls open automatically. Click **Settings** at the top right or press **H** to toggle them. Use `index.html?ui=0` for a clean view. Drag to orbit, scroll to zoom, double-click to return home. The keys **1–7** select the village, market, pond, town hall, bridge, church and Merchant Row. Click the tree for a sparkle burst or ring the bell at the church. Sound starts off. Slow sway starts on.
 
 [Preview with carols](proofs/Christmas.mp4) · [Silent preview](proofs/winterlight.mp4) · [1080p](proofs/1080p.png) · [4K](proofs/4k.png) · [Ultrawide](proofs/wide.png)
 
@@ -49,7 +52,7 @@ Press **7** for a [close-up of Merchant Row](proofs/shops.mp4). Six villagers vi
 
 ## Snow and music
 
-**Carols** plays instrumental arrangements of Silent Night, Deck the Halls and We Wish You a Merry Christmas in a loop. The music is synthesized locally. It starts off. Use its own volume slider or bookmark `index.html?music=1&volume=32`. Some browsers require a click before playing. Music pauses with the wallpaper. **Effects** controls interactive sounds independently.
+**Carols** plays instrumental arrangements of Silent Night, Deck the Halls and We Wish You a Merry Christmas in a loop. The music is synthesized locally in stereo with bowed strings, flute, harp, celesta and bells. [Listen to a 36-second sampler](https://github.com/drhexium/winterlight/releases/download/v2.2.0/carols.mp3). It starts off. Use its own volume slider or bookmark `index.html?music=1&volume=32`. Some browsers require a click before playing. Music pauses with the wallpaper. **Effects** controls interactive sounds independently.
 
 The snow control goes from clear skies to [heavy snow](proofs/blizzard.png). 100% matches the earlier 30% particle density, 220% is the default, 333% approximates the previous maximum and 1100% reaches 3.3 times that maximum. Set snow to zero to see the [clear skating pond](proofs/clear-ice.png).
 
@@ -61,7 +64,7 @@ Both hosts load wallpaper.html. The separate Start menu settings window requires
 
 - In Lively, import [Winterlight.zip](https://github.com/drhexium/winterlight/releases/latest/download/Winterlight.zip) and use Customise to adjust the scene.
 - For Wallpaper Engine, extract [Winterlight.zip](https://github.com/drhexium/winterlight/releases/latest/download/Winterlight.zip) to a new folder under `wallpaper_engine/projects/myprojects/` with project.json beside index.html. The property bridge has browser coverage. Native Wallpaper Engine playback still needs testing.
-- Standalone settings can be bookmarked. Try `index.html?view=rink&snow=45&events=3&fps=30`. Events sets the number of shooting stars per four minutes from 0 to 8. The FPS control supports 15–60. Set `auto=1` for sway, `cycle=1` for a time lapse or `realtime=1` for local time.
+- Standalone settings can be bookmarked. Try `index.html?view=rink&snow=45&events=3&fps=30`. Events sets the number of shooting stars per four minutes from 0 to 8. The FPS control supports 15–60. Set `auto=0` for a still camera, `px=0` for automatic pixel sizing, `cycle=1` for a time lapse or `realtime=1` for local time.
 
 ## Build and verification
 
@@ -71,7 +74,7 @@ After `npm ci`, run `.\installer\build.ps1` from PowerShell on x64 Windows with 
 
 Run `npm ci` and `npm run build` here after editing src. The checked-in bundle runs offline. Run `node pages.mjs` after building to regenerate the GitHub Pages site in `docs/`. The source was adapted from the original xmas_live_gemini/three village project. Winterlight adds a separate emission pass, three scales of bloom, viewer-dependent ice reflections, a snow-covered street material, revised cameras and sky, continuous wind displacement, spatially batched woods, on-demand object picking and wallpaper controls.
 
-The renderer targets a 960×540 grid at 16:9. It expands the visible world at wider aspect ratios using whole-pixel scaling. This is a continuously simulated 3D scene. The six-second preview is an excerpt. The camera and object motion can change the coverage of single pixels.
+At 1× the renderer uses the display resolution. Auto aims for a 960×540 grid at 16:9. It expands the visible world at wider aspect ratios using whole-pixel scaling. This is a continuously simulated 3D scene. The six-second preview is an excerpt. The camera and object motion can change the coverage of single pixels.
 
-The scripts in proofs require playwright-core and Chrome. streets.cjs exercises the sliders and runs two simulated minutes at maximum population. winter.cjs checks the music signal, pause and resume, pet behavior, child runs, and snow density. movie.cjs also uses FFmpeg. Pass --shops to capture Merchant Row. lively.cjs uses the executable specified by LIVELY_PLAYER. The 30-second browser sample in [warmed.json](proofs/warmed.json) counts rendered animation ticks at 960×540 after five seconds of warm-up. It does not establish sustained performance on another display or a one-hour memory baseline for this build.
+The scripts in proofs require playwright-core and Chrome. streets.cjs exercises the sliders and runs two simulated minutes at maximum population. winter.cjs checks the music signal, pause and resume, pet behavior, child runs, and snow density. music.cjs renders three 12-second excerpts. Both music.cjs and movie.cjs use FFmpeg. Pass --shops to capture Merchant Row. lively.cjs uses the executable specified by LIVELY_PLAYER. The 30-second browser sample in [warmed.json](proofs/warmed.json) counts rendered animation ticks at 960×540 after five seconds of warm-up. It does not establish sustained performance on another display or a one-hour memory baseline for this build.
 

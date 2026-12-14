@@ -9,7 +9,7 @@ static partial class Winterlight {
     static void Capture(Form f,string name){
         using(Bitmap bitmap=new Bitmap(f.ClientSize.Width,f.ClientSize.Height)){
             using(var graphics=Graphics.FromImage(bitmap))graphics.Clear(f.BackColor);
-            foreach(Control c in f.Controls){
+            foreach(Control c in f.Controls){if(!c.Visible)continue;
                 c.DrawToBitmap(bitmap,new Rectangle(c.Left,c.Top,c.Width,c.Height));
             }
             bitmap.Save("proofs/"+name+".png",System.Drawing.Imaging.ImageFormat.Png);
@@ -26,6 +26,9 @@ static partial class Winterlight {
         form.Shown+=async (sender,ev)=>{
             try{
                 Capture(form,"settings-window");
+                foreach(Control c in form.Controls)if(c is Button&&c.Text=="Advanced")((Button)c).PerformClick();
+                Capture(form,"advanced-window");
+                foreach(Control c in form.Controls)if(c is Button&&c.Text=="Basic")((Button)c).PerformClick();
                 var config=Path.Combine(save,Monitor().ToString(),"LivelyProperties.json");
                 foreach(var key in new[]{"quality"}){
                     var bar=(TrackBar)form.Controls.Find(key,true)[0];

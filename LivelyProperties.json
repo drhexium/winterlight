@@ -7,6 +7,77 @@
     "value": 2,
     "step": 1
   },
+  "pixelSize": {
+    "type": "slider",
+    "text": "Render style  ·  0 Auto, 1–6 pixel scale",
+    "min": 0,
+    "max": 6,
+    "value": 1,
+    "step": 1
+  },
+  "autoOrbit": {
+    "type": "checkbox",
+    "text": "Slow sway",
+    "value": true
+  },
+  "aurora": {
+    "type": "checkbox",
+    "text": "Northern lights (aurora)",
+    "value": true
+  },
+  "people": {
+    "type": "slider",
+    "text": "People",
+    "value": 36,
+    "min": 0,
+    "max": 48,
+    "step": 1
+  },
+  "cats": {
+    "type": "slider",
+    "text": "Cats",
+    "value": 5,
+    "min": 0,
+    "max": 9,
+    "step": 1
+  },
+  "dogs": {
+    "type": "slider",
+    "text": "Dogs",
+    "value": 4,
+    "min": 0,
+    "max": 9,
+    "step": 1
+  },
+  "snow": {
+    "type": "slider",
+    "text": "Snowfall (%)",
+    "min": 0,
+    "max": 1100,
+    "step": 1,
+    "value": 220
+  },
+  "music": {
+    "type": "checkbox",
+    "text": "Christmas carols",
+    "value": false
+  },
+  "volume": {
+    "type": "slider",
+    "text": "Music volume",
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "value": 32
+  },
+  "fps": {
+    "type": "slider",
+    "text": "Max FPS",
+    "min": 15,
+    "max": 60,
+    "step": 5,
+    "value": 60
+  },
   "adaptive": {
     "type": "checkbox",
     "text": "Adaptive performance",
@@ -16,22 +87,6 @@
     "type": "checkbox",
     "text": "Battery saver (limit to Economy)",
     "value": true
-  },
-  "cameraView": {
-    "type": "slider",
-    "text": "View  ·  0 Town, 1 Market, 2 Pond, 3 Tree, 4 Bridge, 5 Church, 6 Shops",
-    "min": 0,
-    "max": 6,
-    "value": 0,
-    "step": 1
-  },
-  "pixelSize": {
-    "type": "slider",
-    "text": "Render style  ·  0 Auto, 1–6 pixel scale",
-    "min": 0,
-    "max": 6,
-    "value": 0,
-    "step": 1
   },
   "rotation": {
     "type": "slider",
@@ -73,20 +128,12 @@
     "value": 0,
     "step": 1
   },
-  "snow": {
+  "orbitSpeed": {
     "type": "slider",
-    "text": "Snowfall (%)",
-    "min": 0,
-    "max": 1100,
-    "step": 1,
-    "value": 220
-  },
-  "wind": {
-    "type": "slider",
-    "text": "Wind",
-    "min": 0,
-    "max": 200,
-    "step": 5,
+    "text": "Sway speed",
+    "min": 10,
+    "max": 300,
+    "step": 10,
     "value": 100
   },
   "hour": {
@@ -107,24 +154,6 @@
     "text": "Day / night cycle",
     "value": false
   },
-  "aurora": {
-    "type": "checkbox",
-    "text": "Northern lights (aurora)",
-    "value": true
-  },
-  "autoOrbit": {
-    "type": "checkbox",
-    "text": "Slow camera sway",
-    "value": false
-  },
-  "orbitSpeed": {
-    "type": "slider",
-    "text": "Sway speed",
-    "min": 10,
-    "max": 300,
-    "step": 10,
-    "value": 100
-  },
   "glow": {
     "type": "slider",
     "text": "Warm HDR glow",
@@ -132,64 +161,6 @@
     "max": 200,
     "step": 10,
     "value": 82
-  },
-  "sound": {
-    "type": "checkbox",
-    "text": "Interactive sound effects",
-    "value": false
-  },
-  "fps": {
-    "type": "slider",
-    "text": "Max FPS",
-    "min": 15,
-    "max": 60,
-    "step": 5,
-    "value": 60
-  },
-  "events": {
-    "type": "slider",
-    "text": "Shooting stars per four minutes",
-    "min": 0,
-    "max": 8,
-    "value": 2,
-    "step": 1
-  },
-  "people": {
-    "type": "slider",
-    "text": "People",
-    "value": 36,
-    "min": 0,
-    "max": 48,
-    "step": 1
-  },
-  "cats": {
-    "type": "slider",
-    "text": "Cats",
-    "value": 5,
-    "min": 0,
-    "max": 9,
-    "step": 1
-  },
-  "dogs": {
-    "type": "slider",
-    "text": "Dogs",
-    "value": 4,
-    "min": 0,
-    "max": 9,
-    "step": 1
-  },
-  "music": {
-    "type": "checkbox",
-    "text": "Christmas carols",
-    "value": false
-  },
-  "volume": {
-    "type": "slider",
-    "text": "Music volume",
-    "min": 0,
-    "max": 100,
-    "step": 1,
-    "value": 32
   },
   "windows": {
     "type": "slider",
@@ -207,49 +178,25 @@
     "value": 100,
     "step": 1
   },
-  "do_church": {
-    "type": "button",
-    "text": "Ring church bell",
-    "value": "Ring church bell"
+  "wind": {
+    "type": "slider",
+    "text": "Wind",
+    "min": 0,
+    "max": 200,
+    "step": 5,
+    "value": 100
   },
-  "do_tree": {
-    "type": "button",
-    "text": "Sparkle tree",
-    "value": "Sparkle tree"
+  "events": {
+    "type": "slider",
+    "text": "Shooting stars per four minutes",
+    "min": 0,
+    "max": 8,
+    "value": 2,
+    "step": 1
   },
-  "do_snowman": {
-    "type": "button",
-    "text": "Hop snowman",
-    "value": "Hop snowman"
-  },
-  "do_gust": {
-    "type": "button",
-    "text": "Wind gust",
-    "value": "Wind gust"
-  },
-  "do_stall": {
-    "type": "button",
-    "text": "Market lights",
-    "value": "Market lights"
-  },
-  "do_person": {
-    "type": "button",
-    "text": "Wave",
-    "value": "Wave"
-  },
-  "do_skater": {
-    "type": "button",
-    "text": "Skating spin",
-    "value": "Skating spin"
-  },
-  "do_cat": {
-    "type": "button",
-    "text": "Cat leap",
-    "value": "Cat leap"
-  },
-  "do_dog": {
-    "type": "button",
-    "text": "Dog leap",
-    "value": "Dog leap"
+  "sound": {
+    "type": "checkbox",
+    "text": "Interactive sound effects",
+    "value": false
   }
 }

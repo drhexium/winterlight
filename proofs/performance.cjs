@@ -56,7 +56,9 @@ const path = require('node:path');
         __app.S.snow,
       ]);
     await at(2);
-    assert.deepEqual(await get(), [60, 960, 36, 220]);
+    assert.deepEqual(await get(), [60, 1920, 36, 220]);
+    assert.equal(await p.evaluate(() => __app.S.auto), true);
+    await p.evaluate(() => livelyPropertyListener('pixelSize', 0));
     await p.evaluate(() => power(false));
     await at(1);
     await p.evaluate(() => livelyPropertyListener('batterySaver', 'false'));
@@ -98,6 +100,7 @@ const path = require('node:path');
     await at(0);
     await p.locator('#u_quality').press('End');
     await at(3);
+    await p.locator('#advancedTab').click();
     await p.locator('#u_adaptive').check();
     assert.equal(await p.evaluate(() => __app.S.adaptive), true);
     await p.locator('#u_fps').press('Home');

@@ -166,9 +166,12 @@
       grid-template-columns: repeat(5, 1fr);
       gap: 4px;
     }
-    .chips.views {
-      grid-template-columns: repeat(3, 1fr);
-    }
+    .switcher {display:grid;grid-template-columns:1fr 1fr;gap:6px}
+    .switcher .chip {padding:7px;font-size:12px}
+    .switcher .chip[aria-pressed="true"] {background:var(--gold);color:#152039}
+    #ui section:not([hidden]) {display:grid;gap:8px}
+    #ui section {overflow-y:auto;scrollbar-width:thin;scrollbar-color:#50617b transparent}
+    #effective {color:var(--muted);font-size:11px}
     .chip {
       appearance: none;
       border: 1px solid rgba(176, 206, 255, 0.18);

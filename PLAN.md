@@ -53,3 +53,9 @@ The snow.cjs test compares eight paired frames per view, counting pixels that br
 The uncapped-by-preset 60 FPS modes reached about 32 FPS here. These are elapsed GPU query times, not power readings or guarantees for integrated GPUs. Raw samples are in proofs/quality-runs.json. This test did not cover a one-hour soak, a physical laptop battery, fullscreen game detection or Wallpaper Engine playback.
 
 - Passed browser performance controls, adaptive recovery and backoff, simulated battery switching, manual pixel override, pause/resume, shader checks and desktop input isolation. Tested the Windows update and confirmed settings migration and WebView2 success. Changed the installed slider to Economy, confirmed Lively persisted it and restored Balanced. Existing 1× render scale remained unchanged.
+
+## 2.2.0 · Settings and chamber arrangements
+
+- Basic now groups display, village life and music. Advanced contains performance, manual camera settings, lighting and weather. Removed camera preset buttons and village action buttons. Browser shortcuts and direct scene clicks still work.
+- Default to 1× and slow sway across browser, Lively and Wallpaper Engine. Retain saved settings during upgrades. Benchmarks above used Auto and no sway, which the benchmark script now requests explicitly.
+- Rearranged the three traditional melodies for synthesized strings, winds, harp, celesta and bells. Checked excerpt peaks, live audio output, pause and resume. Verified that the Windows settings window switches panels and persists changes through Lively.

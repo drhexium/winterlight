@@ -24,7 +24,7 @@ const { chromium } = require('playwright-core'),
             ? process.env.WINTERLIGHT_BASELINE
             : path.resolve(__dirname, '../wallpaper.html'),
         ).href +
-          '?quality=' +
+          '?px=0&auto=0&quality=' +
           q,
       );
       await p.waitForFunction(

@@ -52,7 +52,6 @@ static partial class Winterlight {
     }
     static string Display(string key,double value){
         if(key=="quality")return new[]{"Low-end","Economy","Balanced","Ultra"}[(int)value];
-        if(key=="cameraView")return new[]{"Town","Market","Pond","Tree","Bridge","Church","Shops"}[(int)value];
         if(key=="pixelSize")return value==0?"Auto":value+"×";
         return value.ToString("0.#")+(key=="rotation"||key=="tilt"?"°":key=="magnification"||key=="volume"||key=="snow"?"%":"");
     }
@@ -66,8 +65,20 @@ static partial class Winterlight {
         Caption(f,"Winterlight",16,6,220,36,true);
         var close=ActionButton(f,"Close",350,9,86);
         close.Click+=(s,e)=>f.Close();f.CancelButton=close;
-        var panel=new Panel{Left=0,Top=50,Width=456,Height=height-91,AutoScroll=true};
-        f.Controls.Add(panel);
+        var basic=new Panel{Left=0,Top=98,Width=456,Height=height-139,AutoScroll=true};
+        var advanced=new Panel{Bounds=basic.Bounds,AutoScroll=true};
+        f.Controls.AddRange(new Control[]{basic,advanced});
+        var first=ActionButton(f,"Basic",16,53,206);
+        var second=ActionButton(f,"Advanced",230,53,206);
+        Action<bool> select=more=>{
+            basic.Visible=!more;
+            advanced.Visible=more;
+            first.BackColor=second.ForeColor=more?Color.FromArgb(42,59,90):gold;
+            second.BackColor=first.ForeColor=more?gold:Color.FromArgb(42,59,90);
+        };
+        first.Click+=(s,e)=>select(false);
+        second.Click+=(s,e)=>select(true);
+        select(false);
         var status=Caption(f,"Changes apply automatically",16,height-37,430,31);
         var pending=new Dictionary<string,string>();
         var timer=new System.Windows.Forms.Timer{Interval=260};
@@ -91,7 +102,7 @@ static partial class Winterlight {
         };
         f.FormClosing+=(s,e)=>{
             if((sending||pending.Count>0)&&e.CloseReason==CloseReason.UserClosing){
-                closing=true;panel.Enabled=false;e.Cancel=true;
+                closing=true;basic.Enabled=advanced.Enabled=false;e.Cancel=true;
             }
         };
         f.FormClosed+=(s,e)=>timer.Dispose();
@@ -103,25 +114,27 @@ static partial class Winterlight {
         };
         int y=0;
         string[] groups={
-            "Performance|quality fps adaptive batterySaver",
-            "Camera|cameraView pixelSize rotation tilt magnification horizontal vertical autoOrbit orbitSpeed",
-            "Village life|people cats dogs snow wind events",
-            "Light and time|hour realTime cycle aurora glow windows lamps",
-            "Audio|music volume sound",
-            "Village actions|do_church do_tree do_gust do_snowman do_stall do_person do_skater do_cat do_dog"
+            "Display|quality pixelSize autoOrbit aurora",
+            "Village life|people cats dogs snow",
+            "Music|music volume",
+            "Performance|fps adaptive batterySaver",
+            "Camera|rotation tilt magnification horizontal vertical orbitSpeed",
+            "Light and time|hour realTime cycle glow windows lamps",
+            "Atmosphere|wind events sound"
         };
+        var panel=basic;
         foreach(string group in groups){
+            if(group.StartsWith("Performance|")){panel=advanced;y=0;}
             var parts=group.Split('|');
             Caption(panel,parts[0],16,y,210,39,true);
             if(parts[0]=="Camera")ActionButton(panel,"Reset camera",282,y+1,136).Click+=(s,e)=>cameraReset.ForEach(a=>a());
             y+=43;
-            int column=0;
+
             foreach(string k in parts[1].Split(' ')){
                 string key=k;
                 var row=(Map)defaults[key];
                 var current=(Map)(props.ContainsKey(key)?props[key]:row);
                 string text=Convert.ToString(row["text"]).Split('·')[0].Trim();
-                if(key=="cameraView")text="Camera view";
                 if(key=="rotation")text="Rotation";
                 if(key=="tilt")text="Tilt";
                 if(key=="magnification")text="Zoom";
@@ -131,19 +144,14 @@ static partial class Winterlight {
                 if(key=="lamps")text="Lamp brightness";
                 if(key=="realTime")text="Sync with clock";
                 if(key=="aurora")text="Northern lights";
-                if(key=="autoOrbit")text="Camera sway";
+                if(key=="autoOrbit")text="Slow sway";
                 if(key=="snow")text="Snowfall";
                 if(key=="volume")text="Music volume";
-                if((string)row["type"]=="button"){
-                    ActionButton(panel,text,16+column*136,y,130).Click+=(s,e)=>queue(key,"true");
-                    if(++column==3){column=0;y+=42;}
-                    continue;
-                }
+
                 if((string)row["type"]=="checkbox"){
-                    var box=new CheckBox{Left=16,Top=y,Width=392,Height=32,Text=text,Checked=Convert.ToBoolean(current["value"])};
+                    var box=new CheckBox{Name=key,Left=16,Top=y,Width=392,Height=32,Text=text,Checked=Convert.ToBoolean(current["value"])};
                     panel.Controls.Add(box);
                     box.CheckedChanged+=(s,e)=>queue(key,box.Checked?"true":"false");
-                    if(key=="autoOrbit")cameraReset.Add(()=>box.Checked=false);
                     y+=36;continue;
                 }
                 double step=Convert.ToDouble(row["step"]);
@@ -166,7 +174,7 @@ static partial class Winterlight {
                     if(description!=null)description.Text=descriptions[slider.Value];
                     queue(key,v.ToString(CultureInfo.InvariantCulture));
                 };
-                if(parts[0]=="Camera"&&key!="pixelSize")cameraReset.Add(()=>slider.Value=(int)(Convert.ToDouble(row["value"])/step));
+                if(parts[0]=="Camera")cameraReset.Add(()=>slider.Value=(int)(Convert.ToDouble(row["value"])/step));
                 y+=40;
             }
         }

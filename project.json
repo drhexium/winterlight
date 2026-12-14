@@ -16,194 +16,29 @@
         "index": 0,
         "order": 0
       },
-      "adaptive": {
-        "type": "bool",
-        "text": "Adaptive performance",
-        "value": false,
-        "index": 1,
-        "order": 1
-      },
-      "batterySaver": {
-        "type": "bool",
-        "text": "Battery saver (limit to Economy)",
-        "value": true,
-        "index": 2,
-        "order": 2
-      },
-      "cameraView": {
-        "type": "slider",
-        "text": "View  ·  0 Town, 1 Market, 2 Pond, 3 Tree, 4 Bridge, 5 Church, 6 Shops",
-        "min": 0,
-        "max": 6,
-        "value": 0,
-        "step": 1,
-        "index": 3,
-        "order": 3
-      },
       "pixelSize": {
         "type": "slider",
         "text": "Render style  ·  0 Auto, 1–6 pixel scale",
         "min": 0,
         "max": 6,
-        "value": 0,
+        "value": 1,
         "step": 1,
-        "index": 4,
-        "order": 4
+        "index": 1,
+        "order": 1
       },
-      "rotation": {
-        "type": "slider",
-        "text": "Camera rotation (degrees)",
-        "min": -180,
-        "max": 180,
-        "value": 0,
-        "step": 1,
-        "index": 5,
-        "order": 5
-      },
-      "tilt": {
-        "type": "slider",
-        "text": "Camera tilt (degrees)",
-        "min": -10,
-        "max": 30,
-        "value": 0,
-        "step": 1,
-        "index": 6,
-        "order": 6
-      },
-      "magnification": {
-        "type": "slider",
-        "text": "Camera zoom (%)",
-        "min": 50,
-        "max": 250,
-        "value": 100,
-        "step": 1,
-        "index": 7,
-        "order": 7
-      },
-      "horizontal": {
-        "type": "slider",
-        "text": "Pan across",
-        "min": -140,
-        "max": 140,
-        "value": 0,
-        "step": 1,
-        "index": 8,
-        "order": 8
-      },
-      "vertical": {
-        "type": "slider",
-        "text": "Pan along",
-        "min": -140,
-        "max": 140,
-        "value": 0,
-        "step": 1,
-        "index": 9,
-        "order": 9
-      },
-      "snow": {
-        "type": "slider",
-        "text": "Snowfall (%)",
-        "min": 0,
-        "max": 1100,
-        "step": 1,
-        "value": 220,
-        "index": 10,
-        "order": 10
-      },
-      "wind": {
-        "type": "slider",
-        "text": "Wind",
-        "min": 0,
-        "max": 200,
-        "step": 5,
-        "value": 100,
-        "index": 11,
-        "order": 11
-      },
-      "hour": {
-        "type": "slider",
-        "text": "Hour of day",
-        "min": 0,
-        "max": 24,
-        "step": 0.5,
-        "value": 22,
-        "index": 12,
-        "order": 12
-      },
-      "realTime": {
+      "autoOrbit": {
         "type": "bool",
-        "text": "Sync with system clock",
-        "value": false,
-        "index": 13,
-        "order": 13
-      },
-      "cycle": {
-        "type": "bool",
-        "text": "Day / night cycle",
-        "value": false,
-        "index": 14,
-        "order": 14
+        "text": "Slow sway",
+        "value": true,
+        "index": 2,
+        "order": 2
       },
       "aurora": {
         "type": "bool",
         "text": "Northern lights (aurora)",
         "value": true,
-        "index": 15,
-        "order": 15
-      },
-      "autoOrbit": {
-        "type": "bool",
-        "text": "Slow camera sway",
-        "value": false,
-        "index": 16,
-        "order": 16
-      },
-      "orbitSpeed": {
-        "type": "slider",
-        "text": "Sway speed",
-        "min": 10,
-        "max": 300,
-        "step": 10,
-        "value": 100,
-        "index": 17,
-        "order": 17
-      },
-      "glow": {
-        "type": "slider",
-        "text": "Warm HDR glow",
-        "min": 0,
-        "max": 200,
-        "step": 10,
-        "value": 82,
-        "index": 18,
-        "order": 18
-      },
-      "sound": {
-        "type": "bool",
-        "text": "Interactive sound effects",
-        "value": false,
-        "index": 19,
-        "order": 19
-      },
-      "fps": {
-        "type": "slider",
-        "text": "Max FPS",
-        "min": 15,
-        "max": 60,
-        "step": 5,
-        "value": 60,
-        "index": 20,
-        "order": 20
-      },
-      "events": {
-        "type": "slider",
-        "text": "Shooting stars per four minutes",
-        "min": 0,
-        "max": 8,
-        "value": 2,
-        "step": 1,
-        "index": 21,
-        "order": 21
+        "index": 3,
+        "order": 3
       },
       "people": {
         "type": "slider",
@@ -212,8 +47,8 @@
         "min": 0,
         "max": 48,
         "step": 1,
-        "index": 22,
-        "order": 22
+        "index": 4,
+        "order": 4
       },
       "cats": {
         "type": "slider",
@@ -222,8 +57,8 @@
         "min": 0,
         "max": 9,
         "step": 1,
-        "index": 23,
-        "order": 23
+        "index": 5,
+        "order": 5
       },
       "dogs": {
         "type": "slider",
@@ -232,15 +67,25 @@
         "min": 0,
         "max": 9,
         "step": 1,
-        "index": 24,
-        "order": 24
+        "index": 6,
+        "order": 6
+      },
+      "snow": {
+        "type": "slider",
+        "text": "Snowfall (%)",
+        "min": 0,
+        "max": 1100,
+        "step": 1,
+        "value": 220,
+        "index": 7,
+        "order": 7
       },
       "music": {
         "type": "bool",
         "text": "Christmas carols",
         "value": false,
-        "index": 25,
-        "order": 25
+        "index": 8,
+        "order": 8
       },
       "volume": {
         "type": "slider",
@@ -249,8 +94,126 @@
         "max": 100,
         "step": 1,
         "value": 32,
-        "index": 26,
-        "order": 26
+        "index": 9,
+        "order": 9
+      },
+      "fps": {
+        "type": "slider",
+        "text": "Max FPS",
+        "min": 15,
+        "max": 60,
+        "step": 5,
+        "value": 60,
+        "index": 10,
+        "order": 10
+      },
+      "adaptive": {
+        "type": "bool",
+        "text": "Adaptive performance",
+        "value": false,
+        "index": 11,
+        "order": 11
+      },
+      "batterySaver": {
+        "type": "bool",
+        "text": "Battery saver (limit to Economy)",
+        "value": true,
+        "index": 12,
+        "order": 12
+      },
+      "rotation": {
+        "type": "slider",
+        "text": "Camera rotation (degrees)",
+        "min": -180,
+        "max": 180,
+        "value": 0,
+        "step": 1,
+        "index": 13,
+        "order": 13
+      },
+      "tilt": {
+        "type": "slider",
+        "text": "Camera tilt (degrees)",
+        "min": -10,
+        "max": 30,
+        "value": 0,
+        "step": 1,
+        "index": 14,
+        "order": 14
+      },
+      "magnification": {
+        "type": "slider",
+        "text": "Camera zoom (%)",
+        "min": 50,
+        "max": 250,
+        "value": 100,
+        "step": 1,
+        "index": 15,
+        "order": 15
+      },
+      "horizontal": {
+        "type": "slider",
+        "text": "Pan across",
+        "min": -140,
+        "max": 140,
+        "value": 0,
+        "step": 1,
+        "index": 16,
+        "order": 16
+      },
+      "vertical": {
+        "type": "slider",
+        "text": "Pan along",
+        "min": -140,
+        "max": 140,
+        "value": 0,
+        "step": 1,
+        "index": 17,
+        "order": 17
+      },
+      "orbitSpeed": {
+        "type": "slider",
+        "text": "Sway speed",
+        "min": 10,
+        "max": 300,
+        "step": 10,
+        "value": 100,
+        "index": 18,
+        "order": 18
+      },
+      "hour": {
+        "type": "slider",
+        "text": "Hour of day",
+        "min": 0,
+        "max": 24,
+        "step": 0.5,
+        "value": 22,
+        "index": 19,
+        "order": 19
+      },
+      "realTime": {
+        "type": "bool",
+        "text": "Sync with system clock",
+        "value": false,
+        "index": 20,
+        "order": 20
+      },
+      "cycle": {
+        "type": "bool",
+        "text": "Day / night cycle",
+        "value": false,
+        "index": 21,
+        "order": 21
+      },
+      "glow": {
+        "type": "slider",
+        "text": "Warm HDR glow",
+        "min": 0,
+        "max": 200,
+        "step": 10,
+        "value": 82,
+        "index": 22,
+        "order": 22
       },
       "windows": {
         "type": "slider",
@@ -259,8 +222,8 @@
         "max": 200,
         "value": 100,
         "step": 1,
-        "index": 27,
-        "order": 27
+        "index": 23,
+        "order": 23
       },
       "lamps": {
         "type": "slider",
@@ -269,8 +232,35 @@
         "max": 200,
         "value": 100,
         "step": 1,
-        "index": 28,
-        "order": 28
+        "index": 24,
+        "order": 24
+      },
+      "wind": {
+        "type": "slider",
+        "text": "Wind",
+        "min": 0,
+        "max": 200,
+        "step": 5,
+        "value": 100,
+        "index": 25,
+        "order": 25
+      },
+      "events": {
+        "type": "slider",
+        "text": "Shooting stars per four minutes",
+        "min": 0,
+        "max": 8,
+        "value": 2,
+        "step": 1,
+        "index": 26,
+        "order": 26
+      },
+      "sound": {
+        "type": "bool",
+        "text": "Interactive sound effects",
+        "value": false,
+        "index": 27,
+        "order": 27
       }
     }
   }
