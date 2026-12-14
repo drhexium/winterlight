@@ -51,6 +51,7 @@ static partial class Winterlight {
         return f;
     }
     static string Display(string key,double value){
+        if(key=="scene")return value==1?"Forest camp":"Village";
         if(key=="quality")return new[]{"Low-end","Economy","Balanced","Ultra"}[(int)value];
         if(key=="pixelSize")return value==0?"Auto":value+"×";
         return value.ToString("0.#")+(key=="rotation"||key=="tilt"?"°":key=="magnification"||key=="volume"||key=="snow"?"%":"");
@@ -114,8 +115,8 @@ static partial class Winterlight {
         };
         int y=0;
         string[] groups={
-            "Display|quality pixelSize autoOrbit aurora",
-            "Village life|people cats dogs snow",
+            "Display|scene quality pixelSize autoOrbit aurora",
+            "Life outdoors|people campers cats dogs snow",
             "Music|music volume",
             "Performance|fps adaptive batterySaver",
             "Camera|rotation tilt magnification horizontal vertical orbitSpeed",
@@ -123,6 +124,8 @@ static partial class Winterlight {
             "Atmosphere|wind events sound"
         };
         var panel=basic;
+        var sceneRows=new Dictionary<string,Control[]>();
+        TrackBar selector=null;
         foreach(string group in groups){
             if(group.StartsWith("Performance|")){panel=advanced;y=0;}
             var parts=group.Split('|');
@@ -140,7 +143,7 @@ static partial class Winterlight {
                 if(key=="magnification")text="Zoom";
                 if(key=="events")text="Stars per 4 minutes";
                 if(key=="sound")text="Action sounds";
-                if(key=="windows")text="Window light";
+                if(key=="windows")text="Windows and tents";
                 if(key=="lamps")text="Lamp brightness";
                 if(key=="realTime")text="Sync with clock";
                 if(key=="aurora")text="Northern lights";
@@ -157,11 +160,14 @@ static partial class Winterlight {
                 double step=Convert.ToDouble(row["step"]);
                 int lo=(int)(Convert.ToDouble(row["min"])/step),hi=(int)(Convert.ToDouble(row["max"])/step);
                 int initial=Math.Min(hi,Math.Max(lo,(int)Math.Round(Convert.ToDouble(current["value"])/step)));
-                Caption(panel,text,16,y,147,36);
+                if(key=="campers")y-=40;
+                var label=Caption(panel,text,16,y,147,36);
                 var value=Caption(panel,Display(key,initial*step),342,y,88,36);
                 value.TextAlign=ContentAlignment.MiddleRight;
                 var slider=new TrackBar{Name=key,AccessibleName=text,Left=160,Top=y+6,Width=180,Minimum=lo,Maximum=hi,Value=initial,TickStyle=TickStyle.None,AutoSize=false,Height=30,LargeChange=Math.Max(1,(hi-lo)/12),BackColor=ink};
                 panel.Controls.Add(slider);
+                if(key=="scene")selector=slider;
+                if(key=="people"||key=="campers")sceneRows[key]=new Control[]{slider,label,value};
                 Label description=null;
                 if(key=="quality"){
                     description=Caption(panel,descriptions[initial],16,y+36,414,30);
@@ -178,6 +184,12 @@ static partial class Winterlight {
                 y+=40;
             }
         }
+        Action swap=()=>{
+            foreach(var pair in sceneRows)foreach(var control in pair.Value)
+                control.Visible=pair.Key==(selector.Value==1?"campers":"people");
+        };
+        selector.ValueChanged+=(s,e)=>swap();
+        swap();
         return f;
     }
 }

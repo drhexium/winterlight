@@ -4,8 +4,8 @@ const repo = 'https://github.com/drhexium/winterlight';
 const home = 'https://drhexium.github.io/winterlight/';
 const page = (await readFile('index.html', 'utf8'))
   .replace('<style>', `
-  <meta name="description" content="Explore a snowy Christmas market, skating pond and candlelit Alpine village. Watch the night unfold in 3D or download the Windows wallpaper.">
-  <meta property="og:title" content="Winterlight · An Alpine Christmas">
+  <meta name="description" content="Explore an Alpine Christmas village or gather around a fire at a snowy forest camp. Play both scenes in 3D or download the Windows wallpaper.">
+  <meta property="og:title" content="Winterlight · Alpine village and forest camp">
   <meta property="og:image" content="${home}preview.png">
   <meta property="og:url" content="${home}">
   <link rel="icon" href="icon.png">
@@ -26,7 +26,7 @@ const page = (await readFile('index.html', 'utf8'))
     <a href="${repo}" target="_blank" rel="noopener">GitHub</a>
   </nav>`)
   .replace('<script src="dist/bundle.js"></script>',`
-  <script src="bundle.js"></script>
+  <script src="bundle.js?v=2.3.0"></script>
   <script>
     const params=new URLSearchParams(location.search);
     if(params.get('ui')==='0')document.querySelector('nav').hidden=true;
@@ -38,8 +38,9 @@ const page = (await readFile('index.html', 'utf8'))
       document.querySelector('#c').style.display='none';
       const fallback=new Image();
       fallback.id='fallback';
-      fallback.src='preview.png';
-      fallback.alt='Winterlight Christmas village';
+      const camp=['camp','1'].includes(params.get('scene'));
+      fallback.src=camp?'camp.png':'preview.png';
+      fallback.alt=camp?'Winterlight forest camp':'Winterlight Christmas village';
       document.body.append(fallback);
       const hint=document.querySelector('#hint');
       hint.textContent='Still preview · Enable WebGL 2 for the animated village';
@@ -51,5 +52,6 @@ await writeFile('docs/index.html', page);
 await writeFile('docs/.nojekyll','');
 await copyFile('dist/bundle.js','docs/bundle.js');
 await copyFile('proofs/quality-2.png','docs/preview.png');
+await copyFile('proofs/camp-1080p.png','docs/camp.png');
 await copyFile('thumb.png','docs/icon.png');
 await copyFile('THIRD-PARTY-NOTICES.txt','docs/THIRD-PARTY-NOTICES.txt');

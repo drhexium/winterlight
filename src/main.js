@@ -1,3 +1,4 @@
+import { buildCamp, campView, campHeight } from './camp.js';
 import { levels, levelIndex, Governor, lightGrid } from './quality.js';
 import { HALO } from './render.js';
 import { carols } from './carols.js';
@@ -19,6 +20,11 @@ const desktop = document.body.hasAttribute('data-wallpaper');
 const governor = new Governor();
 let battery = false;
 const S = {
+  scene: ['camp', '1'].includes(qs.get('scene')) ? 1 : 0,
+  campers: Math.min(
+    9,
+    Math.max(0, Math.round(Number(qs.get('campers') ?? 6) || 0)),
+  ),
   quality: levelIndex(qs.get('quality') ?? 2),
   adaptive: qs.get('adaptive') === '1',
   batterySaver: qs.get('batterySaver') !== '0',
@@ -130,7 +136,7 @@ const VIEWS = {
     panY: 50,
   },
 };
-if (qs.get('view') && VIEWS[qs.get('view')]) {
+if (!S.scene && qs.get('view') && Object.hasOwn(VIEWS, qs.get('view'))) {
   const iv = VIEWS[qs.get('view')];
   S.yawU = iv.yaw;
   S.elevU = iv.elev;
@@ -144,7 +150,7 @@ if (qs.get('view') && VIEWS[qs.get('view')]) {
   !qs.has('pany') &&
   !qs.has('elev')
 ) {
-  const iv = VIEWS.village;
+  const iv = S.scene ? campView : VIEWS.village;
   S.yawU = iv.yaw;
   S.elevU = iv.elev;
   S.zoom = iv.zoom;
@@ -165,8 +171,72 @@ renderer.autoClear = false;
 const scene = new THREE.Scene();
 const initRamp = rampTexture();
 const mat = sceneMaterial(initRamp);
-const world = buildWorld(mat);
-mat.uniforms.uGrid.value = lightGrid(mat.uniforms);
+const worlds = [];
+function loadScene(index) {
+  const u = mat.uniforms;
+  if (!worlds[index]) {
+    u.uNLP.value = 0;
+    u.uLP.value = Array.from({ length: 64 }, () => new THREE.Vector4());
+    u.uLPGrp.value = new Float32Array(64);
+    u.uPondC.value = new THREE.Vector2();
+    const model = index ? buildCamp(mat) : buildWorld(mat);
+    worlds[index] = {
+      model,
+      lights: u.uLP.value,
+      groups: u.uLPGrp.value,
+      count: u.uNLP.value,
+      grid: lightGrid(u),
+      pond: u.uPondC.value,
+      ready: false,
+    };
+    u.uRamps.value.dispose();
+    u.uRamps.value = rampTexture();
+  }
+  const record = worlds[index];
+  u.uCamp.value = index;
+  u.uNLP.value = record.count;
+  u.uLP.value = record.lights;
+  u.uLPGrp.value = record.groups;
+  u.uGrid.value = record.grid;
+  u.uPondC.value = record.pond;
+  return record.model;
+}
+let world = loadScene(S.scene);
+function chooseScene(value) {
+  const index = Number(value) === 1 ? 1 : 0;
+  if (index === S.scene) return;
+  scene.remove(world.root);
+  S.scene = index;
+  world = loadScene(index);
+  world.setPopulation(S);
+  scene.add(world.root);
+  if (!worlds[index].ready) {
+    world.warmup(T, 13.5);
+    worlds[index].ready = true;
+  }
+  const v = index ? campView : VIEWS.village;
+  Object.assign(S, {
+    yawU: v.yaw,
+    elevU: v.elev,
+    zoom: v.zoom,
+    panX: v.panX,
+    panY: v.panY,
+  });
+  camTarget.active = false;
+  hoverObj = lastHoverObj = 0;
+  lastShadowSunX = -999;
+  updateParticleScale();
+  governor.restart();
+  if (!desktop) {
+    sceneHint();
+    syncUI();
+    const url = new URL(location.href);
+    url.searchParams.set('scene', index ? 'camp' : 'village');
+    for (const key of ['view', 'yaw', 'zoom', 'panx', 'pany', 'elev'])
+      url.searchParams.delete(key);
+    history.replaceState(null, '', url);
+  }
+}
 let active = S.quality,
   profile = levels[active];
 if (navigator.getBattery)
@@ -189,9 +259,7 @@ function population(key, val) {
   document.getElementById('u_' + key).value = S[key];
   document.getElementById('v_' + key).textContent = S[key];
 }
-const finalRamp = rampTexture();
-mat.uniforms.uRamps.value = finalRamp;
-initRamp.dispose();
+
 scene.add(world.root);
 
 const idMat = idMaterial();
@@ -283,6 +351,7 @@ const postMat = new THREE.ShaderMaterial({
     uGlow: { value: 1 },
     uPan: { value: 0 },
     uHor: { value: 0.56 },
+    uForest: { value: 0 },
     uAurora: { value: 1 },
     uEvents: { value: 1 },
     uOutline: { value: 0.55 },
@@ -366,6 +435,9 @@ function resize() {
   // Zero cartoon outline in Smooth 24-bit HD mode for pure realistic scenery; crisp outlines in retro pixel modes
   postMat.uniforms.uOutline.value = 0;
 
+  updateParticleScale();
+}
+function updateParticleScale() {
   const ptScale = Math.max(0.85, H / 480);
   for (const p of [world.snow, world.smoke, world.bursts.points]) {
     if (p.material.uniforms.uSz) p.material.uniforms.uSz.value = ptScale;
@@ -565,6 +637,13 @@ const hs = {
   gust: 0,
 };
 const hint = document.getElementById('hint');
+const villageHint = hint.textContent;
+function sceneHint() {
+  hint.textContent = S.scene
+    ? 'Drag to orbit · Scroll to zoom · Click a camper to say hello'
+    : villageHint;
+}
+sceneHint();
 let toastLockedUntil = 0;
 
 function say(text, duration = 2600) {
@@ -590,7 +669,8 @@ function hoverLabel(info) {
   if (k === 'lamp' || k === 'festoon')
     return `${info.label || 'Lanterns'} · Click to toggle glow`;
   if (k === 'skater') return 'Ice Skater · Click for a spin';
-  if (k === 'person') return 'Villager · Click to say hello';
+  if (k === 'person')
+    return (S.scene ? 'Camper' : 'Villager') + ' · Click to say hello';
   if (k === 'cat' || k === 'dog') return info.label + ' · Click to play';
   return `${info.label || 'Winter Village'} · Click to stir the snow`;
 }
@@ -756,7 +836,7 @@ function renderStyle(value) {
   if (before !== S.px) resize();
 }
 function goView(key) {
-  const v = VIEWS[key];
+  const v = S.scene ? campView : VIEWS[key];
   if (!v) return;
   camTarget.yaw = v.yaw;
   camTarget.elev = v.elev;
@@ -799,8 +879,8 @@ const LIGHT_SLIDERS = [
   ['keyLight', 'Sun / Moon', 0, 200, 5],
   ['ambLight', 'Ambient Fill', 0, 200, 5],
   ['shadows', 'Shadow Depth', 0, 150, 5],
-  ['winLight', 'Windows', 0, 200, 5],
-  ['lampLight', 'Lamps & Tree', 0, 200, 5],
+  ['winLight', 'Windows / tents', 0, 200, 5],
+  ['lampLight', 'Lamps & bulbs', 0, 200, 5],
   ['poolLight', 'Light Spill', 0, 200, 5],
   ['glow', 'Bloom Halo', 0, 200, 5],
   ['skyLight', 'Sky & Haze', 20, 200, 5],
@@ -813,6 +893,10 @@ function buildUI() {
       <button class="chip" id="advancedTab" aria-controls="advanced" aria-pressed="false">Advanced</button>
     </div>
     <section id="basic">
+    <div class="switcher" role="group" aria-label="Scene">
+      <button class="chip" id="villageScene">Village</button>
+      <button class="chip" id="campScene">Forest camp</button>
+    </div>
     <div class="sec-title">Display</div>
     <label class="row">Quality<span class="slider-wrap"><input id="u_quality" type="range" min="0" max="3" step="1"><span class="val" id="v_quality" style="min-width:55px"></span></span></label>
     <label class="row">Render style<span class="slider-wrap"><input id="u_px" type="range" min="0" max="6" step="1"><span class="val" id="v_px"></span></span></label>
@@ -822,7 +906,8 @@ function buildUI() {
       <label class="tog"><input id="u_auto" type="checkbox"> Slow sway</label>
       <label class="tog"><input id="u_aurora" type="checkbox"> Aurora</label>
     </div>
-    <div class="sec-title">Village life</div>
+    <div id="lifeTitle" class="sec-title">Village life</div>
+    <label class="row" id="campCount">Campers<span class="slider-wrap"><input id="u_campers" type="range" min="0" max="9"><span class="val" id="v_campers"></span></span></label>
     ${Object.entries(counts)
       .map(
         ([
@@ -919,6 +1004,9 @@ function buildUI() {
     </div>`;
 
   const $ = (id) => document.getElementById(id);
+  $('villageScene').onclick = () => chooseScene(0);
+  $('campScene').onclick = () => chooseScene(1);
+  $('u_campers').oninput = (e) => setCampers(e.target.value);
   renderStyle(S.px);
   $('resetCam').onclick = resetCamera;
   for (const [key] of cameraControls)
@@ -1033,8 +1121,21 @@ function performanceSetting(key, value) {
     S[key] = value === true || value === 1 || value === '1' || value === 'true';
   governor.reset();
 }
+function setCampers(value) {
+  S.campers = Math.min(9, Math.max(0, Math.round(Number(value) || 0)));
+  world.setPopulation(S);
+  syncUI();
+}
 function syncUI() {
   if (desktop) return;
+  const byId = (id) => document.getElementById(id);
+  byId('villageScene').setAttribute('aria-pressed', String(!S.scene));
+  byId('campScene').setAttribute('aria-pressed', String(!!S.scene));
+  byId('lifeTitle').textContent = S.scene ? 'Camp life' : 'Village life';
+  byId('u_people').closest('label').style.display = S.scene ? 'none' : 'flex';
+  byId('campCount').style.display = S.scene ? 'flex' : 'none';
+  byId('u_campers').value = S.campers;
+  byId('v_campers').textContent = S.campers;
   for (const key of ['quality', 'fps']) {
     const el = document.getElementById('u_' + key);
     el.value = S[key];
@@ -1111,6 +1212,12 @@ window.livelyPropertyListener = function (name, val) {
     return;
   }
   switch (name) {
+    case 'scene':
+      chooseScene(val);
+      break;
+    case 'campers':
+      setCampers(val);
+      break;
     case 'view':
       if (Object.hasOwn(VIEWS, val)) goView(val);
       break;
@@ -1177,6 +1284,7 @@ let T = +(qs.get('t') ?? 0),
   lastDraw = 0,
   lastPerf = performance.now();
 world.warmup(T, 13.5);
+worlds[S.scene].ready = true;
 const upv = new THREE.Vector3(0, 0, 1);
 const _target = new THREE.Vector3();
 const _off = new THREE.Vector3();
@@ -1222,7 +1330,7 @@ function setCamera(t, dt) {
   _target.set(
     -14 + S.panX + S.horizontal,
     10 + S.panY + S.vertical,
-    42 + 7 * Math.min(1, Math.max(0, (S.zoom - 0.2) / 0.3)),
+    S.scene ? 23 : 42 + 7 * Math.min(1, Math.max(0, (S.zoom - 0.2) / 0.3)),
   );
   const dist =
     695 * THREE.MathUtils.clamp((S.zoom * 100) / S.magnification, 0.13, 2.1);
@@ -1233,7 +1341,8 @@ function setCamera(t, dt) {
   cam.position.copy(_target).add(_off);
 
   // Terrain clearance safeguard so low-angle orbits over mountain ridges never clip below ground
-  const minCamZ = terrainZ(cam.position.x, cam.position.y) + 18;
+  const minCamZ =
+    (S.scene ? campHeight : terrainZ)(cam.position.x, cam.position.y) + 18;
   if (cam.position.z < minCamZ) cam.position.z = minCamZ;
 
   cam.aspect = W / H;
@@ -1258,6 +1367,7 @@ function setCamera(t, dt) {
     cam.position.z - _target.z,
     Math.hypot(cam.position.x - _target.x, cam.position.y - _target.y),
   );
+  postMat.uniforms.uForest.value = S.scene;
   postMat.uniforms.uHor.value = Math.min(
     0.76,
     Math.max(0.3, 0.59 - (pitchDown - 17.5 * DEG) * 0.92),
@@ -1545,7 +1655,10 @@ window.__app = {
   performanceState,
   soundtrack,
   S,
-  world,
+  get world() {
+    return world;
+  },
+  chooseScene,
   scene,
   cam,
   renderer,

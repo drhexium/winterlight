@@ -59,3 +59,10 @@ The uncapped-by-preset 60 FPS modes reached about 32 FPS here. These are elapsed
 - Basic now groups display, village life and music. Advanced contains performance, manual camera settings, lighting and weather. Removed camera preset buttons and village action buttons. Browser shortcuts and direct scene clicks still work.
 - Default to 1× and slow sway across browser, Lively and Wallpaper Engine. Retain saved settings during upgrades. Benchmarks above used Auto and no sway, which the benchmark script now requests explicitly.
 - Rearranged the three traditional melodies for synthesized strings, winds, harp, celesta and bells. Checked excerpt peaks, live audio output, pause and resume. Verified that the Windows settings window switches panels and persists changes through Lively.
+
+## 2.3.0 · Forest camp
+
+- Added a second selectable world with a raised view across a campfire. The long-wheelbase Defender, short silver Land Cruiser and orange Raptor are built from geometry. The blue dome, orange dome, canvas awning, folding furniture and expedition equipment draw on the campsite photos. No source photography is included.
+- Adjusted the foreground tree line after branches obscured the trucks. Changed the trees to use snow instead of the chalet roof material. Added wind-blown sparks, warmer bounce light, independent cup pivots, a kettle walk and a separate 0–9 camper setting.
+- Tested the initial camp load, round trips through both scenes, host property changes, music continuity, 1080p output and a wider saved camera view with proofs/camp.cjs. Three successive scene round trips showed stable renderer geometry and texture counts. The inactive world remains cached. The first switch may take a moment to build it. No one-hour memory claim.
+- Run node proofs/movie.cjs --camp to capture a 12-second sequence at 24 fps. Verified desktop input isolation, quality controls, saved Windows settings and local Lively startup.

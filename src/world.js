@@ -151,7 +151,7 @@ export function terrainZ(x,y){
 
 const MTN_SNOW = () => M('msnow', ['#3c54ae', '#627ed8', '#90acf4', '#c0d5ff', '#e6f0ff', '#fbfdff'], { noise: 0.06, kind: 5 });
 
-function buildTerrain() {
+export function buildTerrain(height=terrainZ) {
   const b = new B();
   const N = 356;
   const MAX = 1820;
@@ -167,7 +167,7 @@ function buildTerrain() {
   const zi = (i, j) => j * (N + 1) + i;
   for (let j = 0; j <= N; j++) {
     for (let i = 0; i <= N; i++) {
-      Z[zi(i, j)] = terrainZ(coords[i], coords[j]);
+      Z[zi(i, j)] = height(coords[i], coords[j]);
     }
   }
 

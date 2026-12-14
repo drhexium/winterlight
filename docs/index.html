@@ -2,11 +2,11 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Winterlight · Christmas on the Eisbach</title>
+  <title>Winterlight · Alpine village and forest camp</title>
   <meta name="viewport" content="width=device-width,initial-scale=1">
   
-  <meta name="description" content="Explore a snowy Christmas market, skating pond and candlelit Alpine village. Watch the night unfold in 3D or download the Windows wallpaper.">
-  <meta property="og:title" content="Winterlight · An Alpine Christmas">
+  <meta name="description" content="Explore an Alpine Christmas village or gather around a fire at a snowy forest camp. Play both scenes in 3D or download the Windows wallpaper.">
+  <meta property="og:title" content="Winterlight · Alpine village and forest camp">
   <meta property="og:image" content="https://drhexium.github.io/winterlight/preview.png">
   <meta property="og:url" content="https://drhexium.github.io/winterlight/">
   <link rel="icon" href="icon.png">
@@ -338,7 +338,7 @@
 
   <div id="hint">Drag to orbit · Scroll to zoom · Click the church, stalls, snowman, tree, skaters, or pets</div>
   
-  <script src="bundle.js"></script>
+  <script src="bundle.js?v=2.3.0"></script>
   <script>
     const params=new URLSearchParams(location.search);
     if(params.get('ui')==='0')document.querySelector('nav').hidden=true;
@@ -350,8 +350,9 @@
       document.querySelector('#c').style.display='none';
       const fallback=new Image();
       fallback.id='fallback';
-      fallback.src='preview.png';
-      fallback.alt='Winterlight Christmas village';
+      const camp=['camp','1'].includes(params.get('scene'));
+      fallback.src=camp?'camp.png':'preview.png';
+      fallback.alt=camp?'Winterlight forest camp':'Winterlight Christmas village';
       document.body.append(fallback);
       const hint=document.querySelector('#hint');
       hint.textContent='Still preview · Enable WebGL 2 for the animated village';

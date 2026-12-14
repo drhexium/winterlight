@@ -1,11 +1,21 @@
 {
   "title": "Winterlight",
-  "description": "A moonlit Alpine market and skating pond under the northern lights.",
+  "description": "A snowy Alpine village and a moonlit forest camp with three expedition 4×4s.",
   "preview": "thumb.png",
   "type": "web",
   "file": "wallpaper.html",
   "general": {
     "properties": {
+      "scene": {
+        "type": "slider",
+        "text": "Scene · 0 Village, 1 Forest camp",
+        "value": 0,
+        "min": 0,
+        "max": 1,
+        "step": 1,
+        "index": 0,
+        "order": 0
+      },
       "quality": {
         "type": "slider",
         "text": "Graphics quality  ·  0 Low-end, 1 Economy, 2 Balanced, 3 Ultra",
@@ -13,8 +23,8 @@
         "max": 3,
         "value": 2,
         "step": 1,
-        "index": 0,
-        "order": 0
+        "index": 1,
+        "order": 1
       },
       "pixelSize": {
         "type": "slider",
@@ -23,32 +33,32 @@
         "max": 6,
         "value": 1,
         "step": 1,
-        "index": 1,
-        "order": 1
+        "index": 2,
+        "order": 2
       },
       "autoOrbit": {
         "type": "bool",
         "text": "Slow sway",
         "value": true,
-        "index": 2,
-        "order": 2
+        "index": 3,
+        "order": 3
       },
       "aurora": {
         "type": "bool",
         "text": "Northern lights (aurora)",
         "value": true,
-        "index": 3,
-        "order": 3
+        "index": 4,
+        "order": 4
       },
       "people": {
         "type": "slider",
-        "text": "People",
+        "text": "Villagers",
         "value": 36,
         "min": 0,
         "max": 48,
         "step": 1,
-        "index": 4,
-        "order": 4
+        "index": 5,
+        "order": 5
       },
       "cats": {
         "type": "slider",
@@ -57,8 +67,8 @@
         "min": 0,
         "max": 9,
         "step": 1,
-        "index": 5,
-        "order": 5
+        "index": 6,
+        "order": 6
       },
       "dogs": {
         "type": "slider",
@@ -67,8 +77,8 @@
         "min": 0,
         "max": 9,
         "step": 1,
-        "index": 6,
-        "order": 6
+        "index": 7,
+        "order": 7
       },
       "snow": {
         "type": "slider",
@@ -77,15 +87,15 @@
         "max": 1100,
         "step": 1,
         "value": 220,
-        "index": 7,
-        "order": 7
+        "index": 8,
+        "order": 8
       },
       "music": {
         "type": "bool",
         "text": "Christmas carols",
         "value": false,
-        "index": 8,
-        "order": 8
+        "index": 9,
+        "order": 9
       },
       "volume": {
         "type": "slider",
@@ -94,8 +104,8 @@
         "max": 100,
         "step": 1,
         "value": 32,
-        "index": 9,
-        "order": 9
+        "index": 10,
+        "order": 10
       },
       "fps": {
         "type": "slider",
@@ -104,22 +114,22 @@
         "max": 60,
         "step": 5,
         "value": 60,
-        "index": 10,
-        "order": 10
+        "index": 11,
+        "order": 11
       },
       "adaptive": {
         "type": "bool",
         "text": "Adaptive performance",
         "value": false,
-        "index": 11,
-        "order": 11
+        "index": 12,
+        "order": 12
       },
       "batterySaver": {
         "type": "bool",
         "text": "Battery saver (limit to Economy)",
         "value": true,
-        "index": 12,
-        "order": 12
+        "index": 13,
+        "order": 13
       },
       "rotation": {
         "type": "slider",
@@ -128,8 +138,8 @@
         "max": 180,
         "value": 0,
         "step": 1,
-        "index": 13,
-        "order": 13
+        "index": 14,
+        "order": 14
       },
       "tilt": {
         "type": "slider",
@@ -138,8 +148,8 @@
         "max": 30,
         "value": 0,
         "step": 1,
-        "index": 14,
-        "order": 14
+        "index": 15,
+        "order": 15
       },
       "magnification": {
         "type": "slider",
@@ -148,8 +158,8 @@
         "max": 250,
         "value": 100,
         "step": 1,
-        "index": 15,
-        "order": 15
+        "index": 16,
+        "order": 16
       },
       "horizontal": {
         "type": "slider",
@@ -158,8 +168,8 @@
         "max": 140,
         "value": 0,
         "step": 1,
-        "index": 16,
-        "order": 16
+        "index": 17,
+        "order": 17
       },
       "vertical": {
         "type": "slider",
@@ -168,8 +178,8 @@
         "max": 140,
         "value": 0,
         "step": 1,
-        "index": 17,
-        "order": 17
+        "index": 18,
+        "order": 18
       },
       "orbitSpeed": {
         "type": "slider",
@@ -178,8 +188,8 @@
         "max": 300,
         "step": 10,
         "value": 100,
-        "index": 18,
-        "order": 18
+        "index": 19,
+        "order": 19
       },
       "hour": {
         "type": "slider",
@@ -188,22 +198,22 @@
         "max": 24,
         "step": 0.5,
         "value": 22,
-        "index": 19,
-        "order": 19
+        "index": 20,
+        "order": 20
       },
       "realTime": {
         "type": "bool",
         "text": "Sync with system clock",
         "value": false,
-        "index": 20,
-        "order": 20
+        "index": 21,
+        "order": 21
       },
       "cycle": {
         "type": "bool",
         "text": "Day / night cycle",
         "value": false,
-        "index": 21,
-        "order": 21
+        "index": 22,
+        "order": 22
       },
       "glow": {
         "type": "slider",
@@ -212,18 +222,18 @@
         "max": 200,
         "step": 10,
         "value": 82,
-        "index": 22,
-        "order": 22
+        "index": 23,
+        "order": 23
       },
       "windows": {
         "type": "slider",
-        "text": "Window light",
+        "text": "Windows and tents",
         "min": 0,
         "max": 200,
         "value": 100,
         "step": 1,
-        "index": 23,
-        "order": 23
+        "index": 24,
+        "order": 24
       },
       "lamps": {
         "type": "slider",
@@ -232,8 +242,8 @@
         "max": 200,
         "value": 100,
         "step": 1,
-        "index": 24,
-        "order": 24
+        "index": 25,
+        "order": 25
       },
       "wind": {
         "type": "slider",
@@ -242,8 +252,8 @@
         "max": 200,
         "step": 5,
         "value": 100,
-        "index": 25,
-        "order": 25
+        "index": 26,
+        "order": 26
       },
       "events": {
         "type": "slider",
@@ -252,15 +262,25 @@
         "max": 8,
         "value": 2,
         "step": 1,
-        "index": 26,
-        "order": 26
+        "index": 27,
+        "order": 27
       },
       "sound": {
         "type": "bool",
         "text": "Interactive sound effects",
         "value": false,
-        "index": 27,
-        "order": 27
+        "index": 28,
+        "order": 28
+      },
+      "campers": {
+        "type": "slider",
+        "text": "Campers",
+        "value": 6,
+        "min": 0,
+        "max": 9,
+        "step": 1,
+        "index": 29,
+        "order": 29
       }
     }
   }

@@ -1,4 +1,12 @@
 {
+  "scene": {
+    "type": "slider",
+    "text": "Scene · 0 Village, 1 Forest camp",
+    "value": 0,
+    "min": 0,
+    "max": 1,
+    "step": 1
+  },
   "quality": {
     "type": "slider",
     "text": "Graphics quality  ·  0 Low-end, 1 Economy, 2 Balanced, 3 Ultra",
@@ -27,7 +35,7 @@
   },
   "people": {
     "type": "slider",
-    "text": "People",
+    "text": "Villagers",
     "value": 36,
     "min": 0,
     "max": 48,
@@ -164,7 +172,7 @@
   },
   "windows": {
     "type": "slider",
-    "text": "Window light",
+    "text": "Windows and tents",
     "min": 0,
     "max": 200,
     "value": 100,
@@ -198,5 +206,13 @@
     "type": "checkbox",
     "text": "Interactive sound effects",
     "value": false
+  },
+  "campers": {
+    "type": "slider",
+    "text": "Campers",
+    "value": 6,
+    "min": 0,
+    "max": 9,
+    "step": 1
   }
 }

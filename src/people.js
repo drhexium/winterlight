@@ -110,7 +110,15 @@ export function makePerson(mat, o) {
       add(sph([sx * 2.32, -3.72, 2.2], 0.62, 8, [1.1, 0.5, 0.8]), MA.blush);
     }
     add(sph([0, 1.15, 4.5], 4.68, 14, [1, 0.92, 0.72]), hair);
-    if (o.hatKind === 'cap') {
+    if(o.beard){
+      add(sph([0,-2.14,1.34],3.54,12,[1.02,.66,.68]),hair);
+      add(sph([0,-4.29,2.52],.72,8,[.96,.81,.82]),MA.skin);
+      add(sph([0,-4.42,1.44],.84,8,[1.08,.22,.29]),MA.woodd);
+    }
+    if(o.camper && o.hatKind!=='cap'){
+      add(sph([0,.52,6],4.81,14,[1,1,.84]),hat);
+      add(cyl([0,.14,4.99],5.02,5.04,1.9,18),scarf);
+    }else if (o.hatKind === 'cap') {
       add(sph([0, 0.55, 5.4], 4.68, 14, [1, 1, 0.68]), hat);
       add(sph([0, -3.3, 4.4], 2.75, 10, [1.15, 0.65, 0.22]), hat);
     } else {

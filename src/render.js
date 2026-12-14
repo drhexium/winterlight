@@ -56,7 +56,7 @@ void main() {
 const FRAG_SCENE = `
 uniform sampler2D uRamps;
 uniform sampler2D uShadowTex, uMovingShadow, uGrid;
-uniform int uTaps;
+uniform int uTaps, uCamp;
 uniform mat4 uShadowVP;
 uniform vec3 uL1, uL2, uC1, uC2, uAmb, uCamPos;
 uniform float uDay, uDusk, uDawn, uTime;
@@ -145,6 +145,10 @@ void main() {
     float isWin = ((fg >= 1 && fg <= 5) || fg == 13) ? 1.0 : 0.0;
     float eGain = mix(uLampEmis, uWinEmis, isWin);
     float warmth = 0.92 + 0.14 * snoise3(vW * 0.32 + vec3(0.0, 0.0, uTime * 0.45));
+    if(uCamp==1 && fg>0&&fg<5){
+      float fold=.90+.08*sin(vW.x*1.35+sin(vW.z*.38));
+      s*=fold*(.98-.48*smoothstep(3.,16.,vW.z));
+    }
     float boost = mix(prm.y * 1.12, 0.72, uDay) * eGain;
     if(fg==9 || fg==10) {
       float cluster=floor(vW.z*0.25)+floor(vW.x*0.14);
@@ -397,6 +401,7 @@ void main() {
     }
   }
   float surfCatch = mk == 4 ? 0.85 : mix(0.32, 1.0, smoothstep(0.05, 0.85, n.z));
+  if(uCamp==1)pool*=.65;
   float pAmt = clamp(pool * 1.04 * uPoolGain, 0.0, 1.0) * surfCatch * clamp(nightW, 0.0, 1.0);
   vec3 warmGlow = col * vec3(1.42, 1.08, 0.60) + vec3(0.66, 0.262, 0.064);
   col = mix(col, warmGlow, pAmt);
@@ -443,6 +448,35 @@ void main() {
   hazeCol = mix(hazeCol, hR, uDawn * 0.72);
   col = mix(col, hazeCol * uSkyGain, clamp(fogAmt * 0.68 + valleyMist, 0.0, 0.82));
 
+  if(uCamp==1){
+    float haze=smoothstep(90.,490.,rWorld);
+    if(mk==11){
+      vec3 R=reflect(-V,n);
+      float ridge=snoise3(vec3(R.xy*48.,3.))*.19+snoise3(vec3(R.xy*11.,4.))*.27;
+      float gleam=smoothstep(.02,.08,R.z-ridge+.12);
+      col=col*(.66+.23*gleam)+vec3(.11,.20,.27)*gleam*(.4+.6*uDay);
+      col+=vec3(.13,.21,.26)*pow(1.-abs(dot(V,n)),2.);
+    }
+    if(vW.z<.1&&rWorld<96.){
+      float textureSnow=snoise3(vW*.26)*.12+snoise3(vW*.054)*.22;
+      col*=.80+textureSnow;
+    }
+    col=mix(col,hazeCol*uSkyGain,haze*.68);
+    if(vW.z<.15&&rWorld<101.){
+      // The path of two snow-packed ruts curves out of the clearing.
+      float path= vW.x - (48.+.48*(vW.y+49.)+.006*(vW.y+49.)*(vW.y+49.));
+      float dist=abs(abs(path)-9.+.25*sin(vW.y*.4));
+      float tyre=(1.-smoothstep(1.35,2.1,dist))*(1.-smoothstep(-52.,-28.,vW.y));
+      float tread=smoothstep(.35,.52,fract((vW.y+.52*abs(path))*.52));
+      col*=1.-tyre*(.09+.13*tread);
+    }
+    vec3 ray=vec3(0.,-24.,6.)-vW;
+    float d=length(ray);
+    float facing=max(.0,dot(n,ray/max(.01,d)));
+    float firelight=(.14+facing*.86)*uFlick[15]*(1.-smoothstep(8.,56.,d))/(1.+.0018*d*d);
+    col+=vec3(1.,.352,.065)*firelight*(.68+col*1.44)*mix(2.2,1.25,smoothstep(3.,16.,vW.z))*(1.-.72*uDay);
+  }
+
   // Time-of-day atmospheric color balance
   vec3 tint = mix(vec3(0.93, 0.96, 1.05), vec3(1.01, 1.00, 0.97), uDay);
   tint = mix(tint, vec3(1.06, 0.93, 0.89), uDusk * 0.40);
@@ -470,6 +504,7 @@ export function sceneMaterial(rampTex) {
       uRamps: { value: rampTex },
       uGrid:{value:null},
       uTaps:{value:12},
+      uCamp:{value:0},
       uMovingShadow:{value:null},
       uShadowTex: { value: null },
       uShadowVP: { value: new THREE.Matrix4() },
@@ -981,6 +1016,7 @@ vec3 halo(vec2 vUv,vec2 px){
 export const POST_FRAG = `
 uniform sampler2D tC, tI, tLights;
 uniform int uBlur;
+uniform float uForest;
 uniform vec2 res;
 ${HALO}
 uniform float uTime, uDay, uDusk, uDawn, uHoverObj, uGlow, uPan, uHor, uAurora, uEvents, uOutline;
@@ -1089,8 +1125,8 @@ vec3 skyColor(vec2 uv, vec2 fp) {
   // Smooth anti-aliased 24-bit Moon with soft lunar halo (positioned cleanly above the NW alpine saddle)
   {
     float wrapW = res.x * 2.4;
-    float mx = mod(res.x * (92.0 / 418.0) - uPan * 0.55 + wrapW * 0.5, wrapW) - wrapW * 0.5;
-    float moonY = clamp(uHor + 0.405, 0.76, 0.949);
+    float mx = mod(res.x * mix(92.0/418.0,.485,uForest) - uPan * 0.55 + wrapW * 0.5, wrapW) - wrapW * 0.5;
+    float moonY = mix(clamp(uHor+.405,.76,.949),.90,uForest);
     vec2 mc = vec2(mx, res.y * moonY);
     float sc = res.y / 275.0;
     vec2 d = (fp - mc) / sc;

@@ -3,8 +3,9 @@ const path = require('node:path');
 const { spawn } = require('node:child_process');
 const { once } = require('node:events');
 (async () => {
+  const camp = process.argv.includes('--camp');
   const shops = process.argv.includes('--shops');
-  const rink=process.argv.includes('--rink');
+  const rink = process.argv.includes('--rink');
   const browser = await chromium.launch({
     channel: 'chrome',
     args: ['--enable-gpu'],
@@ -13,7 +14,7 @@ const { once } = require('node:events');
     const page = await browser.newPage({
       viewport: { width: 960, height: 540 },
     });
-    page.on("pageerror",console.error);
+    page.on('pageerror', console.error);
     await page.addInitScript(() => {
       let draw, clock;
       const nativeFrame = window.requestAnimationFrame.bind(window);
@@ -37,7 +38,14 @@ const { once } = require('node:events');
     await page.goto(
       require('node:url').pathToFileURL(
         path.resolve(__dirname, '../index.html'),
-      ).href + (rink?'?zoom=.158&yaw=.12&elev=.14&panx=-56&pany=-81&snow=45&ui=0':shops ? '?view=shops&ui=0&t=1' : '?t=5&ui=0'),
+      ).href +
+        (camp
+          ? '?scene=camp&ui=0&t=5&snow=350'
+          : rink
+            ? '?zoom=.158&yaw=.12&elev=.14&panx=-56&pany=-81&snow=45&ui=0'
+            : shops
+              ? '?view=shops&ui=0&t=1'
+              : '?t=5&ui=0'),
     );
     // Start just before the first full shop visit in this seeded scene.
     if (shops)
@@ -71,11 +79,20 @@ const { once } = require('node:events');
         '15',
         '-movflags',
         '+faststart',
-        path.join(__dirname, rink?'glide.mp4':shops ? 'shops.mp4' : 'winterlight.mp4'),
+        path.join(
+          __dirname,
+          camp
+            ? 'camp.mp4'
+            : rink
+              ? 'glide.mp4'
+              : shops
+                ? 'shops.mp4'
+                : 'winterlight.mp4',
+        ),
       ],
       { windowsHide: true, stdio: ['pipe', 'inherit', 'inherit'] },
     );
-    for (let i = 0; i < (shops ? 432 : 144); i++) {
+    for (let i = 0; i < (camp ? 288 : shops ? 432 : 144); i++) {
       const bytes = await page.evaluate(() => advance());
       if (!movie.stdin.write(Buffer.from(bytes, 'base64')))
         await once(movie.stdin, 'drain');
