@@ -10,11 +10,17 @@ Two winter scenes in real time. Follow the skaters through the Alpine village or
 
 Open **Start → Winterlight Settings → Basic → Scene** and slide right to **Forest camp** or left to **Village**. In the browser, choose either scene under **Basic**. Use `index.html?scene=camp` to open the camp directly, or `index.html?scene=camp&campers=6&ui=0` for a clean preview. Press **H** for settings.
 
-Each scene has its own starting camera and human population. Choose 0–9 campers or 0–48 villagers. Forest camp has its own controls for one optional dog and up to three squirrels. It has no cats. Try `index.html?scene=camp&campDog=0&squirrels=2`. Snow, camera adjustments, quality, clock and music are shared. Use **Advanced → Reset camera** to see the intended framing if you previously changed zoom or pan. The forest camp includes three original expedition vehicles, dome tents, a canvas shelter, a camp kitchen and a fire with drifting smoke and sparks.
+Each scene has its own starting camera and human population. Choose 0–9 campers or 0–48 villagers. Forest camp has its own controls for one optional dog and up to three squirrels. It has no cats. Try `index.html?scene=camp&campDog=0&squirrels=2`. Snowfall, soft focus, camera adjustments, quality, clock and music are shared. Use **Advanced → Reset camera** to see the intended framing if you previously changed zoom or pan. The forest camp includes three original expedition vehicles, dome tents, a canvas shelter, a camp kitchen and a fire with drifting smoke and sparks.
 
-[Watch the 12-second camp preview](https://github.com/drhexium/winterlight/releases/download/v2.3.1/camp.mp4)
+[Watch the 12-second camp preview](https://github.com/drhexium/winterlight/releases/download/v2.4.0/camp.mp4)
 
 [![Winterlight at night with a Christmas market, skating pond and illuminated tree](docs/preview.png)](https://drhexium.github.io/winterlight/)
+
+## Snow and focus
+
+In **Basic**, **Soft focus** softens the distant landscape and nearby foreground in either scene. It starts at 40%. Set it to 0% to skip the blur passes. **Snow on ground** controls the village snowpack from bare paving to 200% depth, starting at 100%. It leaves falling snow and roof snow alone. Walkers and pets leave tracks that fade in about 2.6 seconds.
+
+Try [the village with sharp focus and deeper snow](https://drhexium.github.io/winterlight/?dof=0&cover=150). In Lively and Wallpaper Engine the controls are named `softFocus` and `snowCover`. The latter applies only in the village. Low-end and Economy use quarter-size blur buffers in each dimension and update the footprint texture at most ten times per second.
 
 ## Windows desktop
 

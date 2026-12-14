@@ -170,6 +170,22 @@
     "step": 10,
     "value": 82
   },
+  "snowCover": {
+    "type": "slider",
+    "text": "Village ground snow  ·  0 none",
+    "min": 0,
+    "max": 200,
+    "step": 10,
+    "value": 100
+  },
+  "softFocus": {
+    "type": "slider",
+    "text": "Soft focus blur  ·  0 off",
+    "min": 0,
+    "max": 100,
+    "step": 5,
+    "value": 40
+  },
   "windows": {
     "type": "slider",
     "text": "Windows and tents",

@@ -73,3 +73,10 @@ The uncapped-by-preset 60 FPS modes reached about 32 FPS here. These are elapsed
 - Replaced shared camp pets with one optional dog and three squirrels at the forest edge. Two bound between resting places and one watches from a stump. Village counts remain independent.
 - Replaced rigid flame meshes with wind-blown slices of a rising three-dimensional noise field. Split the first single-column result into jets around the logs. Checked the changing shapes, glow and coal bed across a 12-second capture.
 - Browser and wallpaper tests passed. Three scene round trips held at 864 geometries and 9 textures. Verified the installed Lively bundle, preserved preferences and Windows scene switching.
+
+## 2.4.0 · Snow, river and soft focus
+
+- Integrated the village snow surface, fading footprints, roof blankets, tree boughs, street details, paving, river and day-to-dusk lighting from the compatible 2.3.1 derivative. Kept the camp actors, fire, vehicles and soundtrack. Set the shared tree snow material even when Forest camp loads first.
+- Set soft focus to 40% on a direct 0–100% slider. The village snowpack starts at 100% and is independent of snowfall. Tested the browser, both host property interfaces and the Windows sliders. Ran proofs/cover.cjs, performance.cjs, desktop.cjs and camp.cjs. Repeated switches held at 866 geometries and 13 textures.
+- Measured six-second runs at 1080p on a Radeon RX 6600 with Auto scaling. Low-end and Economy reached 30 FPS, Balanced 59.9 and Ultra 59.5. Balanced at 1× averaged 60.1 FPS in a separate six-second run. These are short local measurements. No low-end hardware or one-hour run was tested.
+- Captured both scenes, including the village at native, 1080p, ultrawide and 4K. Verified the installer update on Lively at 3440×1440 and restored saved controls and the previous stopped state. Wallpaper Engine was tested through its property interface only.

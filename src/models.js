@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { M, G, box, sph, cyl, conebt, prism, slab, star3D, packId, rnd, rr } from './core.js';
+import { M, G, box, sph, cyl, conebt, frond, prism, slab, snowBlanket, snowPad, snowDome, snowRidge, star3D, packId, rnd, rr } from './core.js';
 
 /* ================= 24-bit smooth palettes & structured material kinds ================= */
 export const MA = {};
@@ -29,6 +29,7 @@ function initMats() {
   MA.snowrim = M('snowrim', ['#3c4e9a', '#6880d4', '#a4b9f4', '#dce7ff', '#fcfdff'], { noise: 0.04 });
   MA.ground = M('ground', ['#233070', '#4256ad', '#6e85d8', '#a2b7f2', '#d6e2fc', '#f4f8ff'], { noise: 0.07 });
   MA.drift = M('drift', ['#364892', '#6279cc', '#9cb2f0', '#d6e3ff', '#fafcff'], { noise: 0.05 });
+  MA.snowcover = M('snowcover', ['#233070', '#4256ad', '#6e85d8', '#a2b7f2', '#d6e2fc', '#f4f8ff'], { noise: 0.05, kind: 12 });
   MA.roof = M('roof', ['#1c244e', '#303d76', '#4a5ca0', '#6c80c6'], { noise: 0.08, kind: 10 });
   MA.slate = M('slate', ['#121a44', '#222e68', '#384a8e', '#556cb6'], { noise: 0.07, kind: 10 });
   MA.shingleWood = M('shingleWood', ['#20130b', '#3b2415', '#5a3822', '#7c5033', '#9a6846'], { noise: 0.07, kind: 10 });
@@ -43,6 +44,9 @@ function initMats() {
   MA.iron = M('iron', ['#0f1124', '#222540', '#3a3f5e', '#606686'], { noise: 0.03 });
   MA.green = M('green', ['#072620', '#104836', '#1e724a', '#349c60'], { noise: 0.07 });
   MA.pine = M('pine', ['#051913', '#0b3123', '#154e36', '#246d4a', '#398960'], { noise: 0.09, kind: 6 });
+  // Great tree needles: no kind, so the alpine frost pass does not whiten its flat boughs
+  MA.xmasA = M('xmasA', ['#051913', '#0b3123', '#154e36', '#246d4a', '#398960'], { noise: 0.09 });
+  MA.xmasB = M('xmasB', ['#041510', '#092b1f', '#134732', '#226545', '#37835c'], { noise: 0.09 });
   // Diverse boreal & alpine forest species palettes
   MA.spruceA = M('spruceA', ['#041510', '#092b1f', '#134732', '#226545', '#37835c'], { noise: 0.09, kind: 6 });
   MA.spruceB = M('spruceB', ['#05181b', '#0b2f31', '#164d4b', '#266d66', '#3d8b80'], { noise: 0.09, kind: 6 });
@@ -266,13 +270,11 @@ export function house(c, o = {}) {
   const rzSnow = roofAtX(rxSnow);
   for (const sx of [-1, 1]) {
     c.add(slab([0, zR + 0.6], [sx * rx, rzE + 0.6], y0, y1, 2.5, 0), roofMat, 'roof');
-    c.add(slab([0, zR + 0.65], [sx * rxSnow, rzSnow + 0.65], y0 + 1.0, y1 - 1.0, 1.85, 1.65), MA.roofSnow, 'rsnow');
+    roofSnow(c, [0, zR + 0.6], [sx * rxSnow, rzSnow + 0.6], y0 + 0.7, y1 - 0.7, 1.9);
     // Traditional alpine timber snow-guard rail (Schneefangbalken)
     const xg = sx * rx * 0.75;
     const zg = roofAtX(Math.abs(xg)) + 2.35;
-    c.add(box([xg, 0, zg], [1.05, (y1 - y0) - 3.2, 1.15]), MA.timber, 'beam');
   }
-  c.add(cyl([0, 0, zR + 1.95], 1.4, 1.4, (y1 - y0) - 1.8, 10, [Math.PI / 2, 0, 0]), MA.roofSnow, 'rsnow');
   // Cozy pitched attic dormer on larger cottages
   if (d >= 31) {
     const dsx = o.chimLeft ? 1 : -1;
@@ -282,7 +284,7 @@ export function house(c, o = {}) {
     c.add(box([dx + dsx * (hw * 0.24 + 1.55), -hd * 0.12, dz + 0.2], [0.7, 3.0, 3.4]), winMat(gi), 'win');
     for (const dsy of [-1, 1]) {
       c.add(box([dx + dsx * 1.6, -hd * 0.12 + dsy * 2.0, dz + 3.4], [hw * 0.56, 4.4, 0.9], [-dsy * 0.48, 0, 0]), roofMat, 'roof');
-      c.add(box([dx + dsx * 1.5, -hd * 0.12 + dsy * 1.85, dz + 4.0], [hw * 0.48, 3.6, 0.65], [-dsy * 0.48, 0, 0]), MA.roofSnow, 'rsnow');
+      c.add(snowPad([dx + dsx * 1.5, -hd * 0.12 + dsy * 1.85, dz + 4.0], [hw * 0.5, 4.0, 0.7], [-dsy * 0.48, 0, 0]), MA.roofSnow, 'rsnow');
     }
   }
 
@@ -312,8 +314,7 @@ export function house(c, o = {}) {
   const cBot = roofAtX(cx) - 4;
   c.add(box([cx, cy, (cBot + ctop) / 2], [7.2, 7.2, ctop - cBot]), MA.brick, 'chim');
   c.add(box([cx, cy, ctop - 0.5], [8.6, 8.6, 1.5]), MA.stone, 'chim');
-  c.add(box([cx, cy, ctop + 0.45], [5.2, 5.2, 0.8]), MA.dark, 'chim');
-  c.add(box([cx, cy, ctop + 0.8], [8.8, 8.8, 1.2]), MA.snowrim, 'rsnow');
+  chimneyCrown(c, cx, cy, ctop + 0.25, 4.3);
 
   return { chimney: [cx, cy, ctop + 2.4], hw, hd, zR };
 }
@@ -461,9 +462,8 @@ export function stall(c, o = {}) {
   c.add(prism([[-hw, zE], [hw, zE], [0, zR - 0.4]], -hd, hd), MA.woodd, 'wall');
   for (const sx of [-1, 1]) {
     c.add(slab([0, zR + 0.4], [sx * rx, rzE + 0.4], -hd - ovY, hd + ovY, 2.0, 0), MA.roof, 'roof');
-    c.add(slab([0, zR + 0.4], [sx * (rx + 0.4), rzE + 0.1], -hd - ovY - 0.3, hd + ovY + 0.3, 1.8, 1.7), MA.snow, 'rsnow');
+    roofSnow(c, [0, zR + 0.4], [sx * (rx - 0.2), rzE + 0.4 + 0.2 * slope], -hd - ovY, hd + ovY, 2.1);
   }
-  c.add(cyl([0, 0, zR + 1.8], 1.6, 1.6, (hd + ovY) * 2 + 0.6, 10, [Math.PI / 2, 0, 0]), MA.snowrim, 'rsnow');
 
   for (let k = 0; k <= 12; k++) {
     const x = -hw + (k * hw * 2) / 12;
@@ -611,9 +611,8 @@ export function church(c) {
   const nRzE = 4 + NH + NRise - nRx * nSlope;
   for (const sx of [-1, 1]) {
     c.add(slab([0, 4 + NH + NRise + 0.4], [sx * nRx, nRzE + 0.4], NY0 - 0.5, NY1 + 3.2, 2.4, 0), MA.slate, 'roof');
-    c.add(slab([0, 4 + NH + NRise + 0.4], [sx * (nRx + 0.4), nRzE + 0.1], NY0 - 0.5, NY1 + 3.6, 2.0, 1.9), MA.snow, 'rsnow');
+    roofSnow(c, [0, 4 + NH + NRise + 0.4], [sx * (nRx - 0.4), nRzE + 0.4 + 0.4 * nSlope], NY0 - 0.3, NY1 + 3.0, 2.2);
   }
-  c.add(cyl([0, (NY0 + NY1) / 2 + 1.5, 4 + NH + NRise + 2.0], 1.8, 1.8, NY1 - NY0 + 4.4, 12, [Math.PI / 2, 0, 0]), MA.snowrim, 'rsnow');
 
   c.add(cyl([0, NY1 + 2, 4 + (NH - 4) / 2], 13.5, 13.5, NH - 4, 14), MA.stonel, 'apse');
   c.add(conebt([0, NY1 + 2, 4 + NH - 4], [0, NY1 + 2, 4 + NH + 12], 15.2, 0.4, 14), MA.slate, 'roof');
@@ -627,14 +626,29 @@ export function church(c) {
   };
 }
 
+/* Snow lying on the four faces of a square pyramid roof, up to the given fraction of its height */
+function pyramidSnow(c, r0, z0, r1, z1, reach, depth) {
+  const at = (k, f) => {
+    const a = Math.PI / 4 + (k * Math.PI) / 2, r = r0 + (r1 - r0) * f;
+    return [Math.cos(a) * r, Math.sin(a) * r, z0 + (z1 - z0) * f];
+  };
+  for (let k = 0; k < 4; k++)
+    c.add(snowBlanket(at(k, reach), at(k + 1, reach), at(k, 0.02), at(k + 1, 0.02), depth, { ridge: false, sides: false }), MA.roofSnow, 'rsnow');
+}
+
+/* Snow on a roof slope given in the x-z plane (ridge, eave) and running from y0 to y1 */
+function roofSnow(c, top, low, y0, y1, depth) {
+  c.add(snowBlanket([top[0], y0, top[1]], [top[0], y1, top[1]], [low[0], y0, low[1]], [low[0], y1, low[1]], depth), MA.roofSnow, 'rsnow');
+}
+
 /* ================= SOFT FULL-FOLIAGE PINES & GRAND CHRISTMAS TREE =================
  * Rounded overlapping bough clusters + soft snow pillows (replaces spiky "sea-urchin" thorns!)
  */
 export function pine(c, o = {}) {
   const H = o.H ?? 130;
   const R = o.R ?? 34;
-  const tiers = o.tiers ?? 9;
   const xm = !!o.xmas;
+  const tiers = xm ? 16 : (o.tiers ?? 9);
   const seed = o.seed ?? 3;
   const rs = ((k) => () => { k = (k * 16807) % 2147483647; return k / 2147483647; })(seed * 977 + 13);
   const base = H * 0.09;
@@ -645,7 +659,32 @@ export function pine(c, o = {}) {
 
   for (let t = 0; t < tiers; t++) {
     const f = t / (tiers - 1);
-    const zt = base + f * H * 0.80;
+    if (xm) {
+      // Dense layered fir: a dark inner skirt, then two staggered rings of pointed boughs
+      const zt = base + f * H * 0.86;
+      const r = envR(f);
+      const drop = H * 0.085 * (1 - f * 0.35);
+      c.add(conebt([0, 0, zt - drop * 0.7], [0, 0, zt + drop * 1.1], r * 0.68, r * 0.08, 14), MA.xmasB, 'foliage');
+      const nb = Math.round(11 + (1 - f) * 12);
+      for (let k = 0; k < nb; k++) {
+        const a = (k / nb) * Math.PI * 2 + t * 0.71 + (rs() - 0.5) * 0.3;
+        const inner = k % 2 === 1;
+        const rl = r * (inner ? 0.82 : 1.02) * (0.90 + rs() * 0.2);
+        const tip = [Math.cos(a) * rl, Math.sin(a) * rl, zt - drop * (inner ? 0.35 : 0.9) - rs() * 1.2];
+        const root = [Math.cos(a) * r * 0.10, Math.sin(a) * r * 0.10, zt + drop * 0.75];
+        const wid = Math.max(1.5, rl * 0.17);
+        const folMat = (t + (inner ? 1 : 0)) % 2 === 0 ? MA.xmasA : MA.xmasB;
+        c.add(frond(root, tip, wid, wid * 0.55), folMat, 'foliage');
+        if (!inner && rs() < 0.34) {
+          // Small rounded snow cushion near the bough end, like the other firs
+          const sm = [root[0] + (tip[0] - root[0]) * 0.74, root[1] + (tip[1] - root[1]) * 0.74, root[2] + (tip[2] - root[2]) * 0.74 + wid * 0.55];
+          c.add(sph(sm, wid * 0.42, 8, [1.7, 0.85, 0.34], [0, 0.36, a]), MA.snowrim, 'rsnow');
+        }
+        if (!inner) surf.push([tip[0] * 0.90, tip[1] * 0.90, tip[2] + 1.1, a, f]);
+      }
+      continue;
+    }
+    const zt = base + f * H * (xm ? 0.88 : 0.80);
     const r = envR(f);
     const drop = H * (xm ? 0.112 : 0.132) * (1 - f * 0.25);
     const nb = Math.round((xm ? 10 : 8) + (1 - f) * 6);
@@ -661,34 +700,39 @@ export function pine(c, o = {}) {
       const root = [Math.cos(a) * r * 0.12, Math.sin(a) * r * 0.12, zt + 2.0];
       const boughR = Math.max(1.9, r * (xm ? 0.22 : 0.18));
 
-      // Feathered drooping fir/spruce bough + lateral sub-fronds (eliminates round toy sausage tips!)
-      c.add(conebt(root, tip, boughR, boughR * (xm ? 0.24 : 0.12), 7), folMat, 'foliage');
-      if (!xm) {
-        for (const side of [-1, 1]) {
-          const sa = a + side * 0.34;
-          const mid = [root[0] * 0.42 + tip[0] * 0.58, root[1] * 0.42 + tip[1] * 0.58, root[2] * 0.42 + tip[2] * 0.58];
-          const stip = [mid[0] + Math.cos(sa) * rl * 0.26, mid[1] + Math.sin(sa) * rl * 0.26, tip[2] - 0.6];
-          c.add(conebt(mid, stip, boughR * 0.52, boughR * 0.09, 6), folMat, 'foliage');
-        }
-      } else {
-        c.add(sph(tip, boughR * 0.28, 7, [1.1, 1.1, 0.65]), folMat, 'foliage');
+      // Flat, pointed bough with two side sprays; the shader lays the snow along its top
+      c.add(frond(root, tip, boughR * 1.15, boughR * 0.75), folMat, 'foliage');
+      for (const side of [-1, 1]) {
+        const sa = a + side * 0.42;
+        const mid = [root[0] * 0.5 + tip[0] * 0.5, root[1] * 0.5 + tip[1] * 0.5, root[2] * 0.5 + tip[2] * 0.5];
+        const stip = [mid[0] + Math.cos(sa) * rl * 0.36, mid[1] + Math.sin(sa) * rl * 0.36, tip[2] - 0.6];
+        c.add(frond(mid, stip, boughR * 0.6, boughR * 0.38), folMat, 'foliage');
       }
-
-      // Organic snow cushion resting on the upper bough ridge
-      if (!xm ? rs() < 0.86 : rs() < 0.66) {
-        const sm = [
-          root[0] * 0.34 + tip[0] * 0.66,
-          root[1] * 0.34 + tip[1] * 0.66,
-          root[2] * 0.34 + tip[2] * 0.66 + boughR * 0.46,
-        ];
-        c.add(sph(sm, boughR * (xm ? 0.52 : 0.58), 9, [1.55, 0.88, 0.40], [0, 0.36, a]), MA.snow, 'rsnow');
-      }
+      if (xm && rs() < 0.66) c.add(sph(tip, boughR * 0.28, 7, [1.1, 1.1, 0.65]), folMat, 'foliage');
       surf.push([tip[0] * 0.89, tip[1] * 0.89, tip[2] + 0.7, a, f]);
     }
   }
 
-  c.add(conebt([0, 0, base + H * 0.74], [0, 0, base + H * 0.99], 5.2, 0.6, 10), MA.pine, 'foliage');
-  c.add(conebt([0, 0, base + H * 0.85], [0, 0, base + H * 1.0], 2.9, 0.4, 10), MA.snow, 'rsnow');
+  if (xm) {
+    c.add(conebt([0, 0, base + H * 0.82], [0, 0, base + H * 0.99], 4.4, 0.6, 10), MA.xmasA, 'foliage');
+    c.add(conebt([0, 0, base + H * 0.93], [0, 0, base + H * 1.0], 2.2, 0.4, 10), MA.snow, 'rsnow');
+    for (let t = 0; t < 4; t++) {
+      const z = base + H * (0.865 + t * 0.03), rl = 9.0 - t * 1.7;
+      for (let k = 0; k < 7; k++) {
+        const a = (k / 7) * Math.PI * 2 + t * 0.8;
+        c.add(frond([0, 0, z + 2.4], [Math.cos(a) * rl, Math.sin(a) * rl, z - 1.8], rl * 0.3, rl * 0.22), t % 2 ? MA.xmasA : MA.xmasB, 'foliage');
+      }
+    }
+  } else {
+    c.add(conebt([0, 0, base + H * 0.74], [0, 0, base + H * 0.995], 1.3, 0.12, 6), MA.spruceA, 'foliage');
+    for (let t = 0; t < 5; t++) {
+      const z = base + H * (0.86 + t * 0.031), rl = envR(1) * (1.75 - t * 0.31);
+      for (let k = 0; k < 6; k++) {
+        const a = (k / 6) * Math.PI * 2 + t * 0.9 + (rs() - 0.5) * 0.3;
+        c.add(frond([0, 0, z + 2.6], [Math.cos(a) * rl, Math.sin(a) * rl, z - 1.6], rl * 0.34, rl * 0.24), t % 2 ? MA.spruceA : MA.pine, 'foliage');
+      }
+    }
+  }
 
   if (!xm) {
     for (let k = 0; k < 8; k++) {
@@ -835,7 +879,8 @@ export function lamp(c) {
   c.add(cyl([0, 0, 34.0], 2.9, 2.9, 1.2, 10), MA.iron, 'lamp');
   c.add(box([0, 0, 37.5], [4.2, 4.2, 6.0]), MA.lamp, 'lantern');
   c.add(cyl([0, 0, 41.4], 3.3, 0.5, 3.0, 10), MA.iron, 'lamp');
-  c.add(sph([0, 0, 43.1], 1.4, 8, [1, 1, 0.7]), MA.snow, 'rsnow');
+  c.add(snowDome(0, 0, 42.9, 40.2, 3.35, 1.35), MA.roofSnow, 'rsnow');
+  c.add(snowRidge([-3.2, 0, 32.62], [3.2, 0, 32.62], 0.62, 0.85), MA.roofSnow, 'rsnow');
   addWreath(c, 0, -1.6, 24.5, 3.0, 'front', 'wreath');
   return { top: [0, 0, 35.5] };
 }
@@ -844,8 +889,7 @@ export function barrel(c) {
   c.add(cyl([0, 0, 6], 5.2, 5.2, 12, 16), MA.wood, 'barrel');
   c.add(cyl([0, 0, 2.6], 5.5, 5.5, 0.9, 16), MA.iron, 'barrel');
   c.add(cyl([0, 0, 9.4], 5.5, 5.5, 0.9, 16), MA.iron, 'barrel');
-  c.add(cyl([0, 0, 12.2], 4.8, 4.8, 0.6, 16), MA.snow, 'rsnow');
-  c.add(sph([0, 0, 13.3], 3.8, 12, [1, 1, 0.48]), MA.snow, 'rsnow');
+  c.add(snowDome(0, 0, 12.0, 11.9, 5.1, 2.0), MA.roofSnow, 'rsnow');
   c.add(sph([0, 0, 14.3], 2.4, 10, [1, 1, 0.7]), MA.orange, 'barrel');
 }
 
@@ -856,8 +900,8 @@ export function bench(c) {
     c.add(box([sx * 8.6, 0, 3.1], [1.6, 4.4, 6.2]), MA.iron, 'bench');
     c.add(box([sx * 8.6, 2.3, 8.2], [1.6, 1.4, 10.6]), MA.iron, 'bench');
   }
-  c.add(box([0, 0, 7.2], [18.2, 4.4, 1.0]), MA.snowrim, 'rsnow');
-  c.add(box([0, 2.3, 13.8], [19.4, 1.8, 1.1]), MA.snow, 'rsnow');
+  c.add(snowRidge([-9.4, -0.4, 6.9], [9.4, -0.4, 6.9], 2.3, 1.5), MA.roofSnow, 'rsnow');
+  c.add(snowRidge([-10.0, 2.3, 13.45], [10.0, 2.3, 13.45], 0.95, 1.4), MA.roofSnow, 'rsnow');
 }
 
 export function pondArch(c, span = 18) {
@@ -869,7 +913,8 @@ export function pondArch(c, span = 18) {
     c.add(box([sx * (span / 2), 0, h + 4.7], [3.0, 3.0, 0.9]), MA.iron, 'lantern');
   }
   c.add(box([0, 0, h], [span + 4.4, 2.8, 2.2]), MA.wood, 'post');
-  c.add(box([0, 0, h + 1.6], [span + 4.8, 3.2, 1.5]), MA.snowrim, 'rsnow');
+  c.add(snowRidge([-(span + 4.8) / 2, 0, h + 1.1], [(span + 4.8) / 2, 0, h + 1.1], 1.7, 1.8), MA.roofSnow, 'rsnow');
+  for (const sx of [-1, 1]) c.add(snowDome((sx * span) / 2, 0, h + 5.15, h + 5.1, 1.9, 1.3), MA.roofSnow, 'rsnow');
   for (const sy of [-1.5, 1.5]) {
     for (let k = 0; k <= 8; k++) {
       const x = -span / 2 + (k * span) / 8;
@@ -919,22 +964,13 @@ export function buildSpruceGeometry(BClass, variant = 0, compact=false) {
         const mid = [cx + Math.cos(a) * rl * 0.55, cy + Math.sin(a) * rl * 0.55, zt - drop * 0.5];
         const tip = [cx + Math.cos(a) * rl, cy + Math.sin(a) * rl, zt - drop + 0.025];
         const br = Math.max(0.028, r * 0.24);
-        if(compact){
-          b.add(conebt(root,tip,br*.92,.012,3), MA.pineOlive,1);
-          if(rs()<.52)b.add(conebt([mid[0],mid[1],mid[2]+br*.6],tip,br*.54,.008,3),MA.roofSnow,1);
-          continue;
-        }
-        b.add(conebt(root, mid, br * 0.72, br * 0.95, 6), MA.pineOlive, 1);
-        b.add(conebt(mid, tip, br * 0.95, 0.010, 6), MA.pineOlive, 1);
-        if (rs() < 0.52) {
-          b.add(conebt([mid[0] * 0.85, mid[1] * 0.85, mid[2] + br * 0.42], [tip[0] * 0.92, tip[1] * 0.92, tip[2] + 0.018], br * 0.58, 0.008, 5), MA.roofSnow, 1);
-        }
+        b.add(frond(root, tip, br * 1.35, br * 0.9), MA.pineOlive, 1);
+        if (!compact) b.add(frond(mid, [tip[0] * 0.8 - tip[1] * 0.3, tip[1] * 0.8 + tip[0] * 0.3, tip[2] - 0.012], br * 0.7, br * 0.45), MA.pineOlive, 1);
       }
     }
     // Crown leader & forked sub-crown tufts
     b.add(conebt([-0.02, 0.02, 0.82], [-0.025, 0.025, 0.99], 0.085, 0.010, 7), MA.pineOlive, 1);
     b.add(conebt([0.09, -0.05, 0.76], [0.12, -0.07, 0.91], 0.068, 0.010, 6), MA.pineOlive, 1);
-    b.add(conebt([-0.02, 0.02, 0.89], [-0.025, 0.025, 0.99], 0.048, 0.008, 6), MA.roofSnow, 1);
     return b.geometry();
   }
 
@@ -945,8 +981,6 @@ export function buildSpruceGeometry(BClass, variant = 0, compact=false) {
   const maxR = isTallSpruce ? 0.23 : (isSnowFir ? 0.28 : 0.39);
   const zStart = isTallSpruce ? 0.17 : (isSnowFir ? 0.12 : 0.07);
   const zSpan = isTallSpruce ? 0.70 : (isSnowFir ? 0.72 : 0.76);
-  const snowChance = isTallSpruce ? 0.48 : (isSnowFir ? 0.94 : 0.68);
-  const snowScale = isSnowFir ? 0.72 : 0.48;
 
   b.add(conebt([0, 0, 0], [0, 0, 0.90], isTallSpruce ? 0.044 : 0.050, 0.011, 7), MA.woodd, 1);
 
@@ -958,9 +992,6 @@ export function buildSpruceGeometry(BClass, variant = 0, compact=false) {
     const drop = (isTallSpruce ? 0.155 : 0.12) * (1 - f * 0.35);
 
     b.add(conebt([0, 0, zt - drop * 0.75], [0, 0, zt + 0.085], r * 0.74, r * 0.18, 7), foliageMat, 1);
-    if (isSnowFir && f > 0.25) {
-      b.add(conebt([0, 0, zt - drop * 0.35], [0, 0, zt + 0.10], r * 0.68, r * 0.16, 7), MA.roofSnow, 1);
-    }
 
     const nb = Math.round((isTallSpruce ? 6 : 5) + (1 - f) * 3);
     for (let k = 0; k < nb; k++) {
@@ -970,25 +1001,22 @@ export function buildSpruceGeometry(BClass, variant = 0, compact=false) {
       const root = [Math.cos(a) * r * 0.12, Math.sin(a) * r * 0.12, zt + 0.025];
       const br = Math.max(0.030, r * 0.26);
 
-      b.add(conebt(root, tip, br, br * 0.36, compact?3:6), foliageMat, 1);
-      if (rs() < snowChance) {
-        const sm = [
-          root[0] * 0.30 + tip[0] * 0.70,
-          root[1] * 0.30 + tip[1] * 0.70,
-          root[2] * 0.30 + tip[2] * 0.70 + br * 0.52,
-        ];
-        if(compact){
-          b.add(conebt(sm,tip,br*snowScale,.009,3),MA.roofSnow,1);
-          continue;
-        }
-        b.add(sph(sm, br * snowScale, 6, [1.42, 0.92, isSnowFir ? 0.56 : 0.40], [0, 0.32, a]), MA.roofSnow, 1);
+      b.add(frond(root, tip, br * 1.2, br * 0.85), foliageMat, 1);
+      if (!compact) {
+        // a shorter spray between the boughs fills the crown
+        const a2 = a + 0.45;
+        b.add(frond(root, [Math.cos(a2) * rl * 0.66, Math.sin(a2) * rl * 0.66, tip[2] + drop * 0.22], br * 0.75, br * 0.5), foliageMat, 1);
       }
     }
   }
 
-  b.add(conebt([0, 0, 0.80], [0, 0, 1.03], 0.068, 0.007, 7), foliageMat, 1);
-  if (isSnowFir || !isTallSpruce) {
-    b.add(conebt([0, 0, 0.86], [0, 0, 1.02], isSnowFir ? 0.056 : 0.038, 0.007, 6), MA.roofSnow, 1);
+  b.add(conebt([0, 0, 0.78], [0, 0, 1.03], 0.030, 0.004, 5), foliageMat, 1);
+  for (let t = 0; t < (compact ? 2 : 3); t++) {
+    const z = 0.86 + t * (compact ? 0.07 : 0.05), rl = 0.085 - t * 0.022;
+    for (let k = 0; k < 5; k++) {
+      const a = (k / 5) * Math.PI * 2 + t * 1.1;
+      b.add(frond([0, 0, z + 0.03], [Math.cos(a) * rl, Math.sin(a) * rl, z - 0.025], rl * 0.36, rl * 0.26), foliageMat, 1);
+    }
   }
   return b.geometry();
 }
@@ -1091,12 +1119,12 @@ export function splitRailFence(c, pts) {
   for (let k = 0; k < pts.length; k++) {
     const [x, y, z] = pts[k];
     c.add(cyl([x, y, z + 3.8], 1.0, 0.88, 8.0, 7), MA.wood, 'fence');
-    c.add(sph([x, y, z + 8.0], 1.25, 7, [1.08, 1.08, 0.58]), MA.snowrim, 'rsnow');
+    c.add(snowDome(x, y, z + 7.8, z + 7.7, 1.4, 1.5), MA.roofSnow, 'rsnow');
     if (k < pts.length - 1) {
       const [x2, y2, z2] = pts[k + 1];
       for (const h of [2.7, 5.6]) {
         c.add(conebt([x, y, z + h], [x2, y2, z2 + h], 0.56, 0.52, 6), MA.wood, 'fence');
-        c.add(conebt([x, y, z + h + 0.50], [x2, y2, z2 + h + 0.50], 0.46, 0.44, 6), MA.snow, 'rsnow');
+        c.add(snowRidge([x, y, z + h + 0.42], [x2, y2, z2 + h + 0.42], 0.7, h > 4 ? 1.0 : 0.65), MA.roofSnow, 'rsnow');
       }
     }
   }
@@ -1110,22 +1138,19 @@ export function dwarfPine(c, s = 1, seed = 1) {
     const a = (k / 7) * Math.PI * 2 + rs() * 0.4;
     const len = (5.5 + rs() * 3.0) * s;
     const tip = [Math.cos(a) * len, Math.sin(a) * len, (2.2 + rs() * 2.2) * s];
-    c.add(conebt([0, 0, 0.8 * s], tip, 2.2 * s, 0.45 * s, 6), mat, 'shrub');
-    if (rs() < 0.78) {
-      c.add(sph([tip[0] * 0.65, tip[1] * 0.65, tip[2] * 0.75 + 1.0 * s], 1.65 * s, 7, [1.4, 0.9, 0.42], [0, 0.2, a]), MA.snow, 'rsnow');
-    }
+    c.add(frond([0, 0, 0.8 * s], tip, 2.4 * s, 1.5 * s), mat, 'shrub');
   }
 }
 
 /* Rustic alpine timber signpost with directional boards & warm hanging lantern */
 export function villageSignpost(c) {
   c.add(cyl([0, 0, 11.5], 1.25, 1.05, 23.0, 8), MA.wood, 'post');
-  c.add(sph([0, 0, 23.3], 1.45, 8, [1.1, 1.1, 0.6]), MA.snowrim, 'rsnow');
+  c.add(snowDome(0, 0, 23.0, 22.9, 1.55, 1.3), MA.roofSnow, 'rsnow');
   // Directional wooden signboards
   c.add(box([3.8, 0, 19.2], [8.2, 1.0, 2.5], [0, 0, 0.18]), MA.woodd, 'board');
-  c.add(box([3.8, 0, 20.6], [8.0, 1.1, 0.55], [0, 0, 0.18]), MA.snow, 'rsnow');
+  c.add(snowRidge([-0.1, -0.7, 20.4], [7.7, 0.7, 20.4], 0.75, 1.0), MA.roofSnow, 'rsnow');
   c.add(box([-3.5, 0, 16.0], [7.6, 1.0, 2.4], [0, 0, -0.25]), MA.wood, 'board');
-  c.add(box([-3.5, 0, 17.4], [7.4, 1.1, 0.55], [0, 0, -0.25]), MA.snow, 'rsnow');
+  c.add(snowRidge([-7.1, 0.9, 17.15], [0.1, -0.9, 17.15], 0.75, 1.0), MA.roofSnow, 'rsnow');
   // Iron bracket + warm lantern
   c.add(box([3.4, 0, 21.8], [6.8, 0.6, 0.6]), MA.iron, 'arm');
   c.add(cyl([6.2, 0, 20.5], 0.22, 0.22, 2.2, 6), MA.iron, 'arm');
@@ -1152,14 +1177,12 @@ function addGableRoof(c, cx, cy, hw, hd, zE, rise, roofMat = MA.roof, ridgeAlong
     const rzSnow = zR - (rxSnow / hw) * rise;
     for (const sx of [-1, 1]) {
       c.add(slab([cx, zR + 0.5], [cx + sx * rx, rzE + 0.5], y0, y1, 2.1, 0), roofMat, 'roof');
-      c.add(slab([cx, zR + 0.55], [cx + sx * rxSnow, rzSnow + 0.55], y0 + insetVerge, y1 - insetVerge, 1.58, 1.45), MA.roofSnow, 'rsnow');
+      roofSnow(c, [cx, zR + 0.5], [cx + sx * rxSnow, rzSnow + 0.5], y0 + insetVerge * 0.7, y1 - insetVerge * 0.7, 1.7);
       if (opts.snowGuard !== false && spanY >= 18) {
         const xg = cx + sx * rx * 0.74;
         const zg = zR - ((rx * 0.74) / hw) * rise + 2.05;
-        c.add(box([xg, cy, zg], [0.95, spanY - 3.0, 1.05]), MA.timber, 'beam');
       }
     }
-    c.add(cyl([cx, cy, zR + 1.65], 1.25, 1.25, Math.max(2, spanY - insetVerge * 1.8), 10, [Math.PI / 2, 0, 0]), MA.roofSnow, 'rsnow');
 
     if (opts.dormer) {
       const dsides = Array.isArray(opts.dormer) ? opts.dormer : [opts.dormer];
@@ -1170,7 +1193,7 @@ function addGableRoof(c, cx, cy, hw, hd, zE, rise, roofMat = MA.roof, ridgeAlong
         c.add(box([dx + sx * (hw * 0.23 + 1.35), cy, dz + 0.15], [0.65, 2.8, 3.1]), winMat(gi), 'win');
         for (const dsy of [-1, 1]) {
           c.add(box([dx + sx * 1.35, cy + dsy * 1.8, dz + 3.1], [hw * 0.54, 4.1, 0.85], [-dsy * 0.48, 0, 0]), roofMat, 'roof');
-          c.add(box([dx + sx * 1.25, cy + dsy * 1.65, dz + 3.65], [hw * 0.46, 3.3, 0.6], [-dsy * 0.48, 0, 0]), MA.roofSnow, 'rsnow');
+          c.add(snowPad([dx + sx * 1.25, cy + dsy * 1.65, dz + 3.65], [hw * 0.5, 3.8, 0.7], [-dsy * 0.48, 0, 0]), MA.roofSnow, 'rsnow');
         }
       }
     }
@@ -1193,14 +1216,12 @@ function addGableRoof(c, cx, cy, hw, hd, zE, rise, roofMat = MA.roof, ridgeAlong
       const smy = my - sy * Math.cos(ang) * shiftIn;
       const smz = mz + Math.sin(ang) * shiftIn + 1.28;
       c.add(box([cx, my, mz], [spanX, slopeLen, 2.0], [-sy * ang, 0, 0]), roofMat, 'roof');
-      c.add(box([cx, smy, smz], [Math.max(2, spanX - insetVerge * 2), snowLen, 1.48], [-sy * ang, 0, 0]), MA.roofSnow, 'rsnow');
+      c.add(snowPad([cx, smy, smz], [Math.max(2, spanX - insetVerge * 1.4), snowLen, 1.48], [-sy * ang, 0, 0]), MA.roofSnow, 'rsnow');
       if (opts.snowGuard !== false && spanX >= 18) {
         const yg = cy + sy * ry * 0.74;
         const zg = zR - ((ry * 0.74) / hd) * rise + 2.15;
-        c.add(box([cx, yg, zg], [spanX - 3.0, 0.95, 1.05]), MA.timber, 'beam');
       }
     }
-    c.add(cyl([cx, cy, zR + 1.75], 1.25, 1.25, Math.max(2, spanX - insetVerge * 1.8), 10, [0, Math.PI / 2, 0]), MA.roofSnow, 'rsnow');
 
     if (opts.dormerFront) {
       const dy = cy - hd * 0.48;
@@ -1209,16 +1230,27 @@ function addGableRoof(c, cx, cy, hw, hd, zE, rise, roofMat = MA.roof, ridgeAlong
       c.add(box([cx, dy - (hd * 0.23 + 1.25), dz + 0.15], [2.8, 0.65, 3.1]), winMat(gi), 'win');
       for (const dsx of [-1, 1]) {
         c.add(box([cx + dsx * 1.8, dy - 1.25, dz + 3.1], [4.1, hd * 0.54, 0.85], [0, dsx * 0.48, 0]), roofMat, 'roof');
-        c.add(box([cx + dsx * 1.65, dy - 1.15, dz + 3.65], [3.3, hd * 0.46, 0.6], [0, dsx * 0.48, 0]), MA.roofSnow, 'rsnow');
+        c.add(snowPad([cx + dsx * 1.65, dy - 1.15, dz + 3.65], [3.8, hd * 0.5, 0.7], [0, dsx * 0.48, 0]), MA.roofSnow, 'rsnow');
       }
     }
+  }
+}
+
+/* Clay flue pot in the middle of a chimney cap, with snow banked round the rim where the warmth
+ * of the flue has not melted it */
+function chimneyCrown(c, x, y, z, half) {
+  c.add(cyl([x, y, z + 1.3], half * 0.36, half * 0.3, 2.8, 9), MA.terracotta, 'chim');
+  c.add(cyl([x, y, z + 2.75], half * 0.22, half * 0.22, 0.2, 9), MA.dark, 'chim');
+  const k = half * 0.68, w = half * 0.4, t = half * 0.46;
+  for (const [ax, ay, bx, by, tall] of [[-half, -k, half, -k, 1], [-half, k, half, k, 1.3], [-k, -half, -k, half, 1.1], [k, -half, k, half, 0.9]]) {
+    c.add(snowRidge([x + ax, y + ay, z], [x + bx, y + by, z], w, t * tall), MA.roofSnow, 'rsnow');
   }
 }
 
 function addChimney(c, x, y, zBase, zTop, mat = MA.brick) {
   c.add(box([x, y, (zBase + zTop) / 2], [5.4, 5.4, zTop - zBase]), mat, 'chim');
   c.add(box([x, y, zTop - 0.4], [6.6, 6.6, 1.2]), MA.stone, 'chim');
-  c.add(box([x, y, zTop + 0.55], [6.8, 6.8, 0.9]), MA.snowrim, 'rsnow');
+  chimneyCrown(c, x, y, zTop + 0.2, 3.4);
   return [x, y, zTop + 1.8];
 }
 
@@ -1386,7 +1418,7 @@ export function gatehouse(c, o = {}) {
   // Steep Hipped / Pyramid Tower Slate Roof (aligned squarely with walls via 45° Z rotation on 4-seg cyl!)
   const gPyr = (cw + 2.2) * Math.SQRT2;
   c.add(cyl([0, 0, (chambTop - 0.5 + roofTop) / 2], gPyr, 2.6, roofTop - chambTop + 0.5, 4, [0, 0, Math.PI / 4]), MA.slate, 'roof');
-  c.add(cyl([0, 0, (chambTop + 1.5 + roofTop + 0.3) / 2], gPyr * 0.88, 1.9, roofTop - chambTop - 1.2, 4, [0, 0, Math.PI / 4]), MA.snow, 'rsnow');
+  pyramidSnow(c, gPyr, chambTop - 0.5, 2.6, roofTop, 0.86, 1.3);
   c.add(cyl([0, 0, roofTop + 3.2], 0.45, 0.45, 6.5, 6), MA.iron, 'spire');
   c.add(sph([0, 0, roofTop + 6.5], 1.2, 8), MA.gold, 'spire');
   return {};
@@ -1415,7 +1447,7 @@ export function townWallSeg(c, x0, x1, y, bastionAtEnd = 0) {
   // Covered wooden Wehrgang (rampart roof) + snow cap
   c.add(box([cx, y + 0.8, h + 1.6], [len, 5.2, 3.0]), MA.woodd, 'walk');
   c.add(box([cx, y, h + 3.8], [len + 0.8, 6.4, 1.7], [0.18, 0, 0]), MA.terracotta, 'roof');
-  c.add(box([cx, y, h + 4.9], [len + 1.0, 6.6, 1.15], [0.18, 0, 0]), MA.snow, 'rsnow');
+  c.add(snowPad([cx, y, h + 4.9], [len + 1.0, 6.6, 1.15], [0.18, 0, 0], false), MA.roofSnow, 'rsnow');
   if (bastionAtEnd !== 0) {
     const bx = bastionAtEnd < 0 ? Math.min(x0, x1) : Math.max(x0, x1);
     c.add(cyl([bx, y, 12.0], 7.4, 6.8, 24.0, 12), MA.stone, 'bastion');
@@ -1450,7 +1482,10 @@ export function bandstand(c) {
   }
   const zE = 2.9 + postH;
   c.add(cyl([0, 0, zE + 3.4], R + 2.4, 3.2, 6.8, 8, [0, 0, Math.PI / 8]), MA.slate, 'roof');
-  c.add(cyl([0, 0, zE + 4.0], R + 1.5, 2.9, 5.8, 8, [0, 0, Math.PI / 8]), MA.snow, 'rsnow');
+  for (let k = 0; k < 8; k++) {
+    const at = (i, r, z) => [Math.cos((i / 4) * Math.PI) * r, Math.sin((i / 4) * Math.PI) * r, z];
+    c.add(snowBlanket(at(k, 3.3, zE + 6.8), at(k + 1, 3.3, zE + 6.8), at(k, R + 1.9, zE + 0.5), at(k + 1, R + 1.9, zE + 0.5), 1.1, { sides: false }), MA.roofSnow, 'rsnow');
+  }
   c.add(cyl([0, 0, zE + 8.85], 3.5, 0.3, 4.7, 8, [0, 0, Math.PI / 8]), MA.slate, 'roof');
   c.add(sph([0, 0, zE + 11.8], 0.95, 8), MA.gold, 'finial');
   c.add(sph([0, 0, zE - 0.8], 1.5, 8), MA.lamp, 'lantern');
@@ -1529,7 +1564,8 @@ export function stoneBridge(c, w = 30, d = 24) {
   for (const sx of [-1, 1]) {
     const px = sx * (w / 2 - 1.3);
     c.add(box([px, 0, 3.8], [2.6, d, 4.6]), MA.stone, 'parapet');
-    c.add(box([px, 0, 6.4], [3.0, d + 0.6, 0.9]), MA.snowrim, 'rsnow');
+    c.add(snowRidge([px, -d / 2 + 2.8, 6.05], [px, d / 2 - 2.8, 6.05], 1.55, 1.7), MA.roofSnow, 'rsnow');
+    for (const sy of [-1, 1]) c.add(snowDome(px, sy * (d / 2 - 1.2), 12.2, 11.9, 1.7, 1.0), MA.roofSnow, 'rsnow');
     for (const sy of [-1, 1]) {
       const py = sy * (d / 2 - 1.2);
       c.add(box([px, py, 4.8], [3.4, 3.4, 6.6]), MA.stonel, 'pier');
@@ -1804,7 +1840,7 @@ export function blacksmithForge(c, o = {}) {
 
   // Open Smithy Porch on +X front with timber posts, glowing orange coal hearth & iron anvil
   c.add(box([hw * 0.78, -hd * 0.2, 13.5], [hw * 0.52, hd * 1.4, 1.4], [0, 0.24, 0]), MA.woodd, 'roof');
-  c.add(box([hw * 0.78, -hd * 0.2, 14.5], [hw * 0.54, hd * 1.42, 1.0], [0, 0.24, 0]), MA.snow, 'rsnow');
+  c.add(snowPad([hw * 0.78, -hd * 0.2, 14.5], [hw * 0.54, hd * 1.42, 1.0], [0, 0.24, 0], false), MA.roofSnow, 'rsnow');
   for (const sy of [-0.8, 0.4]) {
     c.add(box([hw - 1.2, sy * hd, 6.4], [1.6, 1.6, 12.8]), MA.timber, 'post');
   }
@@ -1861,14 +1897,14 @@ export function coachBarn(c, o = {}) {
 export function woodshed(c, w = 10, d = 10) {
   c.add(box([0, 0, 4.2], [w, d, 8.4]), MA.woodd, 'shed');
   c.add(box([0, 0, 9.2], [w + 1.8, d + 1.8, 1.2], [0.22, 0, 0]), MA.wood, 'roof');
-  c.add(box([0, 0, 10.1], [w + 2.0, d + 2.0, 0.95], [0.22, 0, 0]), MA.snow, 'rsnow');
+  c.add(snowPad([0, 0, 10.1], [w + 2.0, d + 2.0, 0.95], [0.22, 0, 0], false), MA.roofSnow, 'rsnow');
 }
 
 export function alleyLantern(c) {
   c.add(cyl([0, 0, 10.5], 0.58, 0.48, 21.0, 7), MA.iron, 'lamp');
   c.add(box([0, 0, 22.4], [2.8, 2.8, 3.8]), MA.lamp, 'lantern');
   c.add(cyl([0, 0, 24.8], 2.1, 0.4, 1.4, 7), MA.iron, 'cap');
-  c.add(sph([0, 0, 25.6], 0.9, 6, [1, 1, 0.6]), MA.snow, 'rsnow');
+  c.add(snowDome(0, 0, 25.5, 24.2, 2.15, 0.95), MA.roofSnow, 'rsnow');
   return { top: [0, 0, 22.0] };
 }
 
@@ -1906,7 +1942,7 @@ export function watchtower(c, o = {}) {
   // Steep flat-faceted pyramidal slate spire aligned squarely with tower walls + crisp snowy eave skirt & cap
   const rPyr = (cw + 2.2) * Math.SQRT2;
   c.add(cyl([0, 0, (chambTop - 0.4 + spireTop) / 2], rPyr, 0.5, spireTop - chambTop + 0.4, 4, [0, 0, Math.PI / 4]), MA.slate, 'roof');
-  c.add(cyl([0, 0, chambTop + 2.3], rPyr * 1.035, rPyr * 0.77, 5.2, 4, [0, 0, Math.PI / 4]), MA.snow, 'rsnow');
+  pyramidSnow(c, rPyr, chambTop - 0.4, 0.5, spireTop, 0.5, 1.2);
   c.add(cyl([0, 0, spireTop - 2.8], rPyr * 0.31, 0.56, 5.6, 4, [0, 0, Math.PI / 4]), MA.snowrim, 'rsnow');
   c.add(cyl([0, 0, spireTop + 2.4], 0.35, 0.35, 4.8, 6), MA.iron, 'spire');
   c.add(sph([0, 0, spireTop + 5.0], 1.1, 8), MA.gold, 'spire');

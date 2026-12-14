@@ -4,6 +4,8 @@ import { mulberry } from './core.js';
 const VERT_COMMON = `
 attribute float aMat;
 attribute float aId;
+attribute float aSnow; // lying-snow depth; absent (0) on everything but the snow surface
+uniform float uSnowDepth;
 uniform float uTime;
 uniform float uWindSway;
 varying vec3 vN;
@@ -35,6 +37,8 @@ void main() {
     }
   #endif
   vec4 wp = modelMatrix * vec4(pos, 1.0);
+  float lie = aSnow * uSnowDepth;
+  wp.z += min(lie, 4.5 + lie * 0.3); // very deep drifts settle instead of spiking
   vW = wp.xyz;
   vN = normalize(mat3(modelMatrix) * nrm);
   vM = aMat;
@@ -66,6 +70,9 @@ uniform vec4 uLP[64];
 uniform float uLPGrp[64];
 uniform float uNLP;
 uniform vec2 uPondC;
+uniform sampler2D uTrample;
+uniform float uSnowDepth;
+uniform int uTreeSnow;
 varying vec3 vN;
 varying vec3 vW;
 varying vec2 vInstVar;
@@ -162,6 +169,18 @@ void main() {
   vec3 V = normalize(uCamPos - vW);
   int mk = int(prm.w + 0.5);
 
+  // Footprints: tilt the snow normal into each print so it catches light like a hollow
+  float print = 0.0;
+  if (mk == 12) {
+    vec2 tuv = (vW.xy - vec2(-360.0, -300.0)) / vec2(720.0, 552.0);
+    vec2 e = vec2(0.75 / 720.0, 0.75 / 552.0);
+    float k = clamp(uSnowDepth * 1.6, 0.0, 1.0);
+    print = texture2D(uTrample, tuv).r * k;
+    vec2 grad = vec2(texture2D(uTrample, tuv + vec2(e.x, 0.0)).r - texture2D(uTrample, tuv - vec2(e.x, 0.0)).r,
+                     texture2D(uTrample, tuv + vec2(0.0, e.y)).r - texture2D(uTrample, tuv - vec2(0.0, e.y)).r);
+    n = normalize(n + vec3(grad * 1.5 * k, 0.0));
+  }
+
   // Soft PCF directional shadow with controllable shadow depth
   float sh = sampleShadow(vW, n);
   float shDepth = clamp(uShadowStr * mix(0.50, 0.58, uDay), 0.0, 0.92);
@@ -173,7 +192,7 @@ void main() {
   float up = n.z * 0.5 + 0.5;
 
   // Subsurface wrap lighting on snow & evergreen foliage for realistic winter softness
-  float wrap = (mk == 0 || mk == 6 || mk == 9) ? max(0.0, (ndl + 0.26) / 1.26) * 0.14 * sh : 0.0;
+  float wrap = (mk == 0 || mk == 6 || mk == 9 || mk == 12) ? max(0.0, (ndl + 0.26) / 1.26) * 0.14 * sh : 0.0;
   vec3 lt = uAmb * (0.38 + 0.62 * up) * mix(0.76, 1.0, sh) + uC1 * (d1 + wrap) + uC2 * d2;
   float lum = dot(lt, vec3(0.30, 0.52, 0.18)) * mix(0.72, 0.82, uDay) * mix(0.84, 1.0, shadowFactor);
 
@@ -230,11 +249,11 @@ void main() {
     float grain = sin((vW.x + vW.y) * 0.45 + snoise3(vW * 0.30) * 2.5) * 0.03;
     lum += mix(-0.11, grain, groove) + nSmooth * 0.30;
   } else if (mk == 9) {
-    // Sculpted Wind-Drifted Roof Snow with clear directional gable slope contrast
+    // roof snow: the shape does the work; add only a soft unevenness and fine grain
     float bHash = h3(vec3(floor(vId / 256.0), 17.3, 9.1));
-    float drift1 = snoise3(vW * vec3(0.07, 0.07, 0.10) + bHash * 19.0);
-    float drift2 = snoise3(vW * 0.24 + bHash * 7.0);
-    lum = lum * mix(0.80, 1.08, smoothstep(-0.35, 0.65, ndl)) + (drift1 - 0.5) * 0.14 + (drift2 - 0.5) * 0.06;
+    float drift = snoise3(vW * 0.19 + bHash * 19.0) - 0.5;
+    float grain = snoise3(vW * 1.3) - 0.5;
+    lum = lum * mix(0.84, 1.07, smoothstep(-0.35, 0.65, ndl)) + drift * 0.09 + grain * 0.06;
   } else if (mk == 10) {
     // Scalloped European Clay Barrel-Tiles, Slate Shingles & Wood Shakes
     float bHash = h3(vec3(floor(vId / 256.0), 13.7, 5.3));
@@ -246,11 +265,17 @@ void main() {
     float sideSeam = smoothstep(0.05, 0.15, tf.x) * smoothstep(0.05, 0.15, 1.0 - tf.x);
     float tileVar = (h3(vec3(floor(along), cRow, bHash * 29.0)) - 0.5) * 0.16;
     lum += mix(-0.16, tileVar, overlap * sideSeam) + (1.0 - tf.y) * 0.05;
+  } else if (mk == 12) {
+    // wind ripples and grain so the lying snow is never a flat sheet
+    float ripple = snoise3(vec3(vW.x * 0.10, vW.y * 0.24, 2.0)) - 0.5;
+    float grain = snoise3(vec3(vW.xy * 1.25, 7.0)) - 0.5;
+    lum += ripple * 0.15 + grain * 0.08 + (snoise3(vec3(vW.xy * 0.035, 1.0)) - 0.5) * 0.12 - print * 0.13;
   } else {
     lum += nSmooth * 0.50 + (snoise3(vW * 0.05) - 0.5) * prm.x * 0.45;
   }
 
   vec3 col = sampleRamp(mi, lum);
+  col *= mix(vec3(1.0), vec3(0.74, 0.80, 0.93), print); // packed snow in a print is bluer
 
   // Warm porphyry vs cool blue-granite per-cobblestone hue variation + snowy frost in seams
   if (mk == 7) {
@@ -282,30 +307,8 @@ void main() {
     col = mix(col, rockCol, rockAmt * 0.94);
   }
 
-  // Roof Snow & Shingle Realism: wind-scoured patches, underlying tile ribs & per-building material personality
-  if (mk == 9) {
-    float bHash = h3(vec3(floor(vId / 256.0), 17.3, 9.1));
-    float steep = 1.0 - smoothstep(0.52, 0.85, n.z);
-    float windField = snoise3(vW * 0.082 + vec3(bHash * 23.0, bHash * 11.0, 0.0)) * 0.64
-                    + snoise3(vW * 0.23 + bHash * 5.0) * 0.36;
-    float cRow = floor(vW.z * 0.82);
-    float along = (abs(n.x) > abs(n.y) ? vW.y : vW.x) * 0.54 + mod(cRow, 2.0) * 0.5;
-    vec2 tf = fract(vec2(along, vW.z * 0.82));
-    float arch = 0.15 * sin(tf.x * 3.14159);
-    float tileRib = smoothstep(0.03, 0.24, tf.y - arch) * smoothstep(0.05, 0.16, tf.x) * smoothstep(0.05, 0.16, 1.0 - tf.x);
-
-    float scourThresh = mix(0.67, 0.35, steep) + (bHash - 0.5) * 0.28;
-    float barePatch = smoothstep(scourThresh, scourThresh + 0.19, windField) * (0.30 + 0.70 * steep);
-    float thinCrust = smoothstep(scourThresh - 0.22, scourThresh + 0.05, windField);
-
-    float rKind = fract(bHash * 5.71);
-    vec3 subDark = rKind < 0.42 ? vec3(0.28, 0.11, 0.10) : (rKind < 0.76 ? vec3(0.11, 0.15, 0.28) : vec3(0.20, 0.12, 0.08));
-    vec3 subLit  = rKind < 0.42 ? vec3(0.66, 0.28, 0.21) : (rKind < 0.76 ? vec3(0.28, 0.36, 0.56) : vec3(0.45, 0.30, 0.19));
-    vec3 tileCol = mix(subDark, subLit, clamp(lum * 1.15, 0.0, 1.0)) * mix(0.74, 1.06, tileRib);
-
-    col *= mix(1.0, mix(0.90, 1.02, tileRib), thinCrust * 0.58);
-    col = mix(col, tileCol, clamp(barePatch * 0.88, 0.0, 0.88));
-  } else if (mk == 10) {
+  // frost caught along the tile courses that stay uncovered
+  if (mk == 10) {
     float cRow = floor(vW.z * 0.82);
     float along = (abs(n.x) > abs(n.y) ? vW.y : vW.x) * 0.54 + mod(cRow, 2.0) * 0.5;
     vec2 tf = fract(vec2(along, vW.z * 0.82));
@@ -323,11 +326,13 @@ void main() {
     vec3 specTint = hueMix < 0.5 ? mix(warmOlive, deepSpruce, hueMix * 2.0) : mix(deepSpruce, blueFir, (hueMix - 0.5) * 2.0);
     col *= specTint * mix(0.84, 1.14, vInstVar.x);
 
-    // Natural rime frost dusting on upper outer needles (stronger at higher alpine elevation & blue-fir variants)
-    float altFrost = smoothstep(22.0, 95.0, vW.z) * 0.22 + smoothstep(0.55, 0.98, vInstVar.y) * 0.20;
-    float upperBough = smoothstep(0.32, 0.88, n.z) * smoothstep(0.35, 0.78, snoise3(vW * 0.45));
-    vec3 rimeCol = mix(vec3(0.36, 0.48, 0.80), vec3(0.84, 0.90, 0.98), uDay);
-    col = mix(col, rimeCol, clamp(upperBough * altFrost, 0.0, 0.52));
+    // Snow lying on the upper side of every bough, broken into clumps with ragged edges
+    float clump = snoise3(vW * 0.55) - 0.5;
+    float crumbs = snoise3(vW * 1.7) - 0.5;
+    float load = 0.08 + smoothstep(22.0, 95.0, vW.z) * 0.07 + (vInstVar.y - 0.5) * 0.10;
+    float lie = smoothstep(0.66, 0.80, n.z + clump * 0.62 + crumbs * 0.30 + load);
+    vec3 snowCol = sampleRamp(uTreeSnow, lum + 0.17 + crumbs * 0.10);
+    col = mix(col, snowCol, lie * 0.94);
 
     float rim = pow(1.0 - max(dot(n, V), 0.0), 3.0) * max(0.0, n.z) * 0.12;
     col += mix(vec3(0.11, 0.18, 0.32), vec3(0.24, 0.30, 0.26), uDay) * rim * sh;
@@ -336,7 +341,7 @@ void main() {
   // Subtle physical Blinn-Phong specular sheen on snow crystals, baubles, brass & timber
   vec3 H = normalize(uL1 + V);
   float specBase = max(dot(n, H), 0.0);
-  if (mk == 0 && n.z > 0.35) {
+  if ((mk == 0 || mk == 9 || mk == 12) && n.z > 0.35) {
     // Delicate fresh-snow micro-sparkle sheen
     float snowSpec = pow(specBase, 28.0) * 0.10 * sh;
     col += uC1 * snowSpec;
@@ -368,7 +373,7 @@ void main() {
   float pool = 0.0;
   float iceRefl = 0.0;
   vec2 toC=mk==4?normalize(uCamPos.xy-vW.xy+vec2(.001)):vec2(0.);
-  float nightW = (1.0 - uDay * 0.88) + uDusk * 0.32;
+  float nightW = clamp(1.0 - uDay * 0.95 + uDusk * 0.08, 0.0, 1.0); // lamp pools fade with daylight
   if (max(abs(vW.x), abs(vW.y)) < 435.0 && nightW > 0.02) {
     ivec2 tile=ivec2(floor(vW.xy/32.0))+16;
     ivec4 ids=ivec4(0);
@@ -402,8 +407,10 @@ void main() {
   }
   float surfCatch = mk == 4 ? 0.85 : mix(0.32, 1.0, smoothstep(0.05, 0.85, n.z));
   if(uCamp==1)pool*=.65;
-  float pAmt = clamp(pool * 1.04 * uPoolGain, 0.0, 1.0) * surfCatch * clamp(nightW, 0.0, 1.0);
-  vec3 warmGlow = col * vec3(1.42, 1.08, 0.60) + vec3(0.66, 0.262, 0.064);
+  float pAmt = (1.0 - exp(-pool * 1.75 * uPoolGain)) * surfCatch * nightW;
+  float baseLum = dot(col, vec3(0.30, 0.55, 0.15));
+  vec3 warmGlow = col * vec3(1.40, 1.04, 0.62) + vec3(0.62, 0.245, 0.055) * (1.0 - 0.6 * smoothstep(0.30, 0.85, baseLum));
+  warmGlow /= 1.0 + max(warmGlow - 0.86, 0.0) * 0.85; // soft shoulder: pools stay amber, never clip to white
   col = mix(col, warmGlow, pAmt);
   if (mk == 4) {
     col += vec3(1.0, 0.72, 0.28) * clamp(iceRefl * 0.40 * uPoolGain, 0.0, 0.65) * clamp(nightW, 0.0, 1.0);
@@ -529,6 +536,9 @@ export function sceneMaterial(rampTex) {
       uLPGrp: { value: new Float32Array(64) },
       uNLP: { value: 0 },
       uPondC: { value: new THREE.Vector2(-66, -20) },
+      uTrample: { value: null },
+      uSnowDepth: { value: 1 },
+      uTreeSnow: { value: 0 },
     },
     vertexShader: VERT_COMMON,
     fragmentShader: FRAG_SCENE,
@@ -1021,6 +1031,8 @@ uniform vec2 res;
 ${HALO}
 uniform float uTime, uDay, uDusk, uDawn, uHoverObj, uGlow, uPan, uHor, uAurora, uEvents, uOutline;
 uniform float uExposure, uContrast, uSkyGain;
+uniform sampler2D tDepth, tSoft;
+uniform float uNear, uFar, uFocus, uDof;
 varying vec2 vUv;
 
 float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123); }
@@ -1173,6 +1185,18 @@ void main() {
   float v = uHoverObj > 15.5 ? idAt(vUv) : 0.0;
   float obj = floor(v / 256.0);
   vec3 col = cc.rgb;
+
+  // Soft lens: the far valley and the nearest roofs melt a little, the square stays sharp
+  if (uDof > 0.01) {
+    float d = texture2D(tDepth, vUv).r;
+    if (d < 0.99999) {
+      float dist = uNear * uFar / (uFar - d * (uFar - uNear));
+      float rel = (dist - uFocus) / uFocus;
+      float coc = max(0.92 * smoothstep(0.22, 1.0, rel), 0.85 * smoothstep(0.24, 0.52, -rel));
+      vec4 soft = texture2D(tSoft, vUv); // divide by coverage so the empty sky never darkens a ridge
+      col = mix(col, soft.rgb / max(soft.a, 0.05), coc * uDof);
+    }
+  }
 
   if (cc.a < 1.0) {
     col += skyColor(vUv, fp) * uSkyGain * (1.0 - cc.a);

@@ -1,3 +1,5 @@
+import { MA } from './models.js';
+import { depthBlur } from './dof.js';
 import { buildCamp, campView, campHeight } from './camp.js';
 import { levels, levelIndex, Governor, lightGrid } from './quality.js';
 import { HALO } from './render.js';
@@ -65,6 +67,8 @@ const S = {
   lampLight: +(qs.get('lamps') ?? 100),
   poolLight: +(qs.get('pools') ?? 95),
   glow: +(qs.get('glow') ?? 82),
+  dof: Math.min(100, Math.max(0, +(qs.get('dof') ?? 40) || 0)),
+  snowCover: Math.min(200, Math.max(0, +(qs.get('cover') ?? 100) || 0)),
   skyLight: +(qs.get('sky') ?? 88),
   ui: !desktop && qs.get('ui') !== '0',
   uiOpen: !desktop && qs.get('ui') !== '0' && qs.get('panel') !== '0',
@@ -198,6 +202,7 @@ function loadScene(index) {
     u.uRamps.value = rampTexture();
   }
   const record = worlds[index];
+  u.uTreeSnow.value = MA.snowrim;
   u.uCamp.value = index;
   u.uNLP.value = record.count;
   u.uLP.value = record.lights;
@@ -363,6 +368,12 @@ const postMat = new THREE.ShaderMaterial({
     uExposure: { value: 0.92 },
     uContrast: { value: 1.08 },
     uSkyGain: { value: 0.88 },
+    tDepth: { value: null },
+    tSoft: { value: null },
+    uNear: { value: 10 },
+    uFar: { value: 5400 },
+    uFocus: { value: 700 },
+    uDof: { value: 0 },
   },
   vertexShader: POST_VERT,
   fragmentShader: POST_FRAG,
@@ -393,6 +404,7 @@ quad.frustumCulled = false;
 const postScene = new THREE.Scene();
 postScene.add(quad);
 const postCam = new THREE.Camera();
+const lens = depthBlur(renderer);
 
 function resize() {
   const ih = window.innerHeight;
@@ -416,6 +428,7 @@ function resize() {
   lightMask.setSize(Math.ceil(W / 2), Math.ceil(H / 2));
   const divisor = active === 2 ? 2 : 4;
   haloBuffer.setSize(Math.ceil(W / divisor), Math.ceil(H / divisor));
+  lens.resize(W, H, active < 2 ? 4 : 2);
   if (rtC?.width === W && rtC.height === H) return;
   rtC?.dispose();
   rtI?.dispose();
@@ -425,6 +438,7 @@ function resize() {
     minFilter: cFilter,
     magFilter: cFilter,
     depthBuffer: true,
+    depthTexture: new THREE.DepthTexture(W, H),
     type: THREE.HalfFloatType,
   });
   rtI = desktop
@@ -891,6 +905,10 @@ const LIGHT_SLIDERS = [
   ['skyLight', 'Sky & Haze', 20, 200, 5],
 ];
 
+function dofLabel() {
+  return S.dof ? S.dof + '%' : 'Off';
+}
+
 function buildUI() {
   ui.innerHTML = `
     <div class="switcher" role="group" aria-label="Settings level">
@@ -905,6 +923,7 @@ function buildUI() {
     <div class="sec-title">Display</div>
     <label class="row">Quality<span class="slider-wrap"><input id="u_quality" type="range" min="0" max="3" step="1"><span class="val" id="v_quality" style="min-width:55px"></span></span></label>
     <label class="row">Render style<span class="slider-wrap"><input id="u_px" type="range" min="0" max="6" step="1"><span class="val" id="v_px"></span></span></label>
+    <label class="row">Soft focus<span class="slider-wrap"><input id="u_dof" type="range" min="0" max="100" step="5" value="${S.dof}"><span class="val" id="v_dof">${dofLabel()}</span></span></label>
 
     <div id="effective" aria-live="polite"></div>
     <div class="toggles">
@@ -933,6 +952,8 @@ function buildUI() {
         <span class="val" id="v_snow">${S.snow}%</span>
       </div>
     </div>
+
+    <label class="row">Snow on ground<span class="slider-wrap"><input id="u_cover" type="range" min="0" max="200" step="10" value="${S.snowCover}"><span class="val" id="v_cover">${S.snowCover}%</span></span></label>
 
     <div class="sec-title">Music</div>
     <div class="row"><label class="tog"><input id="u_music" type="checkbox"> Carols</label>
@@ -1053,6 +1074,10 @@ function buildUI() {
     };
   }
   $('u_px').oninput = (e) => renderStyle(e.target.value);
+  $('u_dof').oninput = (e) => {
+    S.dof = +e.target.value;
+    $('v_dof').textContent = dofLabel();
+  };
   $('u_events').oninput = (e) => {
     S.events = +e.target.value;
     $('v_events').textContent = S.events;
@@ -1062,6 +1087,10 @@ function buildUI() {
   $('u_snow').oninput = (e) => {
     S.snow = +e.target.value;
     $('v_snow').textContent = S.snow + '%';
+  };
+  $('u_cover').oninput = (e) => {
+    S.snowCover = +e.target.value;
+    $('v_cover').textContent = S.snowCover + '%';
   };
   $('u_wind').oninput = (e) => {
     S.wind = +e.target.value;
@@ -1142,6 +1171,7 @@ function syncUI() {
   const byId = (id) => document.getElementById(id);
   byId('villageScene').setAttribute('aria-pressed', String(!S.scene));
   byId('campScene').setAttribute('aria-pressed', String(!!S.scene));
+  byId('u_cover').closest('label').style.display = S.scene ? 'none' : 'flex';
   byId('lifeTitle').textContent = S.scene ? 'Camp life' : 'Village life';
   for (const key of ['people', 'cats', 'dogs'])
     byId('u_' + key).closest('label').style.display = S.scene ? 'none' : 'flex';
@@ -1292,6 +1322,12 @@ window.livelyPropertyListener = function (name, val) {
     case 'glow':
       S.glow = +val;
       break;
+    case 'snowCover':
+      S.snowCover = Math.min(200, Math.max(0, +val || 0));
+      break;
+    case 'softFocus':
+      S.dof = Math.min(100, Math.max(0, +val || 0));
+      break;
   }
 };
 
@@ -1356,6 +1392,7 @@ function setCamera(t, dt) {
     .applyAxisAngle(upv, yaw)
     .multiplyScalar(dist);
   cam.position.copy(_target).add(_off);
+  postMat.uniforms.uFocus.value = dist;
 
   // Terrain clearance safeguard so low-angle orbits over mountain ridges never clip below ground
   const minCamZ =
@@ -1414,7 +1451,7 @@ function updateLights(t, dt) {
   p.uGlow.value = (S.glow / 100) * (1 - day * 0.62);
   p.uEvents.value = S.events;
   p.uAurora.value = S.aurora ? 1.0 : 0.0;
-  p.uExposure.value = S.exposure / 100;
+  p.uExposure.value = (S.exposure / 100) * (1 - 0.09 * dusk - 0.03 * day);
   p.uContrast.value = S.contrast / 100;
 
   const skyK = S.skyLight / 100;
@@ -1432,19 +1469,20 @@ function updateLights(t, dt) {
   // Calibrated natural winter ambient, moonlight & daylight curves (no blown-out midnight snow!)
   const ambK = S.ambLight / 100;
   const keyK = S.keyLight / 100;
-  const A = lerp3([0.14, 0.18, 0.32], [0.4, 0.46, 0.58], day);
-  const C1 = lerp3([0.42, 0.51, 0.74], [0.88, 0.84, 0.77], day);
+  const A = lerp3([0.14, 0.18, 0.32], [0.29, 0.37, 0.57], day);
+  const C1 = lerp3([0.42, 0.51, 0.74], [0.77, 0.69, 0.56], day);
   const C2 = lerp3([0.15, 0.11, 0.08], [0.18, 0.17, 0.18], day);
-  const dk = 1 - dusk * 0.16;
+  const dk = 1 - dusk * 0.48; // golden hour: deep blue shade, warm low sun
+  const ks = 1 - dusk * 0.12;
   u.uAmb.value.set(
     (A[0] * dk + dawn * 0.06) * ambK,
     (A[1] * dk + dawn * 0.03) * ambK,
     (A[2] * dk + dusk * 0.05) * ambK,
   );
   u.uC1.value.set(
-    (C1[0] + dusk * 0.14) * keyK,
-    (C1[1] - dusk * 0.03) * keyK,
-    (C1[2] - dusk * 0.12) * keyK,
+    (C1[0] + dusk * 0.34) * ks * keyK,
+    (C1[1] - dusk * 0.09) * ks * keyK,
+    (C1[2] - dusk * 0.24) * ks * keyK,
   );
   u.uC2.value.set(
     (C2[0] + dusk * 0.24) * ambK,
@@ -1570,6 +1608,7 @@ function frame_(now) {
   );
   wsn.uDay.value = mat.uniforms.uDay.value;
 
+  world.setSnow?.(S.snowCover / 100, active);
   world.update(T, dt, S.hour, hs.bell);
   mat.uniforms.uTime.value = T;
   mat.uniforms.uWindSway.value = sway;
@@ -1654,6 +1693,16 @@ function frame_(now) {
       profile.blur < 3 ? haloBuffer.texture : lightMask.texture;
     quad.material = postMat;
   }
+
+  // Soft focus: strength is the user's choice on every preset and render style
+  const dof = S.dof / 100;
+  if (dof > 0) {
+    lens.run(rtC.texture);
+    postMat.uniforms.tSoft.value = lens.texture;
+    postMat.uniforms.tDepth.value = rtC.depthTexture;
+    quad.material = postMat;
+  }
+  postMat.uniforms.uDof.value = dof;
 
   // 4. Final 24-bit Post-Processing & Tone-Mapping Pass
   postMat.uniforms.tC.value = rtC.texture;

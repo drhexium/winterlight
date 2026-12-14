@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Drawing;
 using System.Windows.Forms;
 using System.Collections.Generic;
@@ -54,7 +55,7 @@ static partial class Winterlight {
         if(key=="scene")return value==1?"Forest camp":"Village";
         if(key=="quality")return new[]{"Low-end","Economy","Balanced","Ultra"}[(int)value];
         if(key=="pixelSize")return value==0?"Auto":value+"×";
-        return value.ToString("0.#")+(key=="rotation"||key=="tilt"?"°":key=="magnification"||key=="volume"||key=="snow"?"%":"");
+        return value.ToString("0.#")+(key=="rotation"||key=="tilt"?"°":key=="magnification"||key=="volume"||key=="snow"||key=="softFocus"||key=="snowCover"?"%":"");
     }
     static Form Settings(){
         int monitor=Monitor();
@@ -115,8 +116,8 @@ static partial class Winterlight {
         };
         int y=0;
         string[] groups={
-            "Display|scene quality pixelSize autoOrbit aurora",
-            "Life outdoors|people campers cats squirrels dogs campDog snow",
+            "Display|scene quality pixelSize softFocus autoOrbit aurora",
+            "Life outdoors|people campers cats squirrels dogs campDog snow snowCover",
             "Music|music volume",
             "Performance|fps adaptive batterySaver",
             "Camera|rotation tilt magnification horizontal vertical orbitSpeed",
@@ -148,6 +149,8 @@ static partial class Winterlight {
                 if(key=="realTime")text="Sync with clock";
                 if(key=="aurora")text="Northern lights";
                 if(key=="autoOrbit")text="Slow sway";
+                if(key=="softFocus")text="Soft focus";
+                if(key=="snowCover")text="Snow on ground";
                 if(key=="snow")text="Snowfall";
                 if(key=="volume")text="Music volume";
 
@@ -184,7 +187,13 @@ static partial class Winterlight {
                 y+=40;
             }
         }
+        var musicRows=basic.Controls.Cast<Control>().Where(c=>c.Top>sceneRows["snowCover"][1].Top+36).ToArray();
+        bool compact=false;
         Action swap=()=>{
+            if(compact!=(selector.Value==1)){
+                compact=selector.Value==1;
+                foreach(var c in musicRows)c.Top+=compact?-40:40;
+            }
             foreach(var pair in sceneRows)foreach(var control in pair.Value)
                 control.Visible=(pair.Key=="campers"||pair.Key=="campDog"||pair.Key=="squirrels")== (selector.Value==1);
         };

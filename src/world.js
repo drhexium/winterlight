@@ -1,8 +1,9 @@
 import {addBlocks} from './quality.js';
 import * as THREE from 'three';
 import { grade,buildEisbach } from './eisbach.js';
+import { buildSnowCover } from './snowcover.js';
 import {
-  B, Ctx, M, box, sph, cyl, conebt, rnd, rr, fbm, ridgeFbm, sstep,
+  B, Ctx, M, box, sph, cyl, conebt, blade, snowDome, snowRidge, rnd, rr, fbm, ridgeFbm, sstep,
   packId, flatDisc, ovalBerm, DEG,
 } from './core.js';
 import {
@@ -418,7 +419,7 @@ export function buildWorld(mat) {
     const face=y+dir*2.7;
     for(const side of [-1,1]){
       banks.add(box([x+side*8.6,y,1],[4.4,6,6]),MA.stone,'abutment');
-      banks.add(box([x+side*8.6,y,4.35],[5,6.6,.9]),MA.snowrim,'snow');
+      banks.add(snowRidge([x+side*8.6,y-3.2,3.95],[x+side*8.6,y+3.2,3.95],2.45,1.5),MA.roofSnow,'snow');
     }
     banks.add(box([x,y-dir*1.6,.9],[14,1.3,4.2]),MA.dark,'sluice');
     for(let i=0;i<13;i++){
@@ -456,6 +457,8 @@ export function buildWorld(mat) {
     rc.add(pavement([57, -51, 0.14], [166, 270, 0.34]), MA.cobbleStreet, 'plaza');
     // Open Paved Pond-to-Market Promenade seamlessly connecting Südring, Gasthof Courtyard & Skating Pond
     rc.add(pavement([-52, -68, 0.13], [96, 216, 0.30]), MA.cobbleStreet, 'plaza');
+    // Close the bare rectangle between the pond promenade and Obere Marktstraße
+    rc.add(pavement([-64, 61, 0.125], [80, 44, 0.30]), MA.cobbleStreet, 'plaza');
 
     for (const st of NS_ROADS) {
       const len = st.y1 - st.y0;
@@ -510,7 +513,7 @@ export function buildWorld(mat) {
         for (const sx of [-1, 1]) {
           const wx = cx + sx * (bw / 2 - seg / 2);
           rc.add(box([wx, wy, wh / 2], [seg, 0.9, wh]), wMat, 'ywall');
-          rc.add(box([wx, wy, wh + 0.28], [seg + 0.2, 1.2, 0.52]), MA.snowrim, 'rsnow');
+          rc.add(snowRidge([wx - seg / 2, wy, wh], [wx + seg / 2, wy, wh], 0.85, 1.25), MA.roofSnow, 'rsnow');
         }
       }
       for (const sx of [-1, 1]) {
@@ -519,7 +522,7 @@ export function buildWorld(mat) {
         for (const sy of [-1, 1]) {
           const wy = cy + sy * (bd / 2 - seg / 2);
           rc.add(box([wx, wy, wh / 2], [0.9, seg, wh]), wMat, 'ywall');
-          rc.add(box([wx, wy, wh + 0.28], [1.2, seg + 0.2, 0.52]), MA.snowrim, 'rsnow');
+          rc.add(snowRidge([wx, wy - seg / 2, wh], [wx, wy + seg / 2, wh], 0.85, 1.25), MA.roofSnow, 'rsnow');
         }
       }
       for(let j=wallStart;j<sb.p.length;j+=3)sb.p[j+2]+=grade(sb.p[j+1]);
@@ -536,7 +539,9 @@ export function buildWorld(mat) {
       [-3.2, 176, 1.6, 112], [115.2, 176, 1.6, 112], [56, 231.2, 120, 1.6],
     ]) {
       rc.add(box([wx, wy, tz + 1.7], [ww, wd, 3.4]), MA.stonel, 'parapet');
-      rc.add(box([wx, wy, tz + 3.6], [ww + 0.4, wd + 0.4, 0.6]), MA.snowrim, 'rsnow');
+      const along = ww > wd, reach = (along ? ww : wd) / 2;
+      rc.add(snowRidge(along ? [wx - reach, wy, tz + 3.35] : [wx, wy - reach, tz + 3.35],
+        along ? [wx + reach, wy, tz + 3.35] : [wx, wy + reach, tz + 3.35], 1.15, 1.45), MA.roofSnow, 'rsnow');
       addBoxObs(wx, wy, ww + 0.8, wd + 0.8, 0, 'terrace-wall');
     }
     for (let s = 0; s < 5; s++) {
@@ -570,11 +575,11 @@ export function buildWorld(mat) {
       const x1 = pcx + Math.cos(a1) * fx, y1 = pcy + Math.sin(a1) * fy;
       if (k === gapIdx) { archP0 = [x0, y0]; archP1 = [x1, y1]; continue; }
       fc.add(box([x0, y0, 4.5], [2.0, 2.0, 9.0]), MA.wood, 'post');
-      fc.add(box([x0, y0, 9.4], [2.8, 2.8, 1.2]), MA.snowrim, 'rsnow');
+      fc.add(snowDome(x0, y0, 9.0, 8.9, 1.65, 1.7), MA.roofSnow, 'rsnow');
       const mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
       const L = Math.hypot(x1 - x0, y1 - y0), ang = Math.atan2(y1 - y0, x1 - x0);
       for (const z of [3.3, 7.0]) fc.add(box([mx, my, z], [L + 0.5, 1.1, 1.3], [0, 0, ang]), MA.wood, 'rail');
-      fc.add(box([mx, my, 7.9], [L, 1.4, 0.75], [0, 0, ang]), MA.snowrim, 'rsnow');
+      fc.add(snowRidge([x0, y0, 7.55], [x1, y1, 7.55], 0.82, 1.15), MA.roofSnow, 'rsnow');
     }
     if (archP0 && archP1) {
       const ax = (archP0[0] + archP1[0]) / 2, ay = (archP0[1] + archP1[1]) / 2;
@@ -1119,12 +1124,16 @@ export function buildWorld(mat) {
     const b=new B();
     const foliage=[MA.spruceDark,MA.firBlue,MA.pineOlive,MA.spruceA][variant];
     b.add(conebt([0,0,0],[0,0,.91],.042,.009,5),MA.wood,1);
+    // a dark core plus tiers of pointed boughs that catch the snow
+    b.add(conebt([0,0,.16],[0,0,1],(variant===0?.11:.14),.006,6),foliage,1);
     for(let i=0;i<5;i++){
-      const z=.14+i*.154+(variant===2?.07:0);
-      const r=(.275-i*.039)*(variant===0?.8:1);
-      const h=.38-i*.028;
-      b.add(conebt([0,0,z],[0,0,z+h],r,.012,7),foliage,1);
-      if(variant===1||i===3)b.add(conebt([0,0,z+.075],[0,0,z+h+.035],r*.81,.009,7),MA.snowrim,1);
+      const z=.20+i*.17+(variant===2?.04:0);
+      const r=(.30-i*.046)*(variant===0?.8:1);
+      for(let k=0;k<6;k++){
+        const a=k*1.0472+i*.62+variant;
+        const reach=r*(k%2?.84:1.08);
+        b.add(blade([0,0,z+.075],[Math.cos(a)*reach,Math.sin(a)*reach,z-.055-(k%2?0:.02)],r*.34),foliage,1);
+      }
     }
     return b.geometry();
   });
@@ -1830,10 +1839,12 @@ export function buildWorld(mat) {
     }
 
     for(const a of landActors){
+      const at=a.p.group.position;
+      if(snowAmount>0&&!a.jump)cover.walk(a,at.x,at.y,a.kind==='person'?3.4:2.0,a.kind==='person'?1:0.62);
       if(a.visit){visitShop(a,t,dtSim,surfaceZ);continue;}
       const g=a.p.group;
       g.rotation.z=a.yaw;
-      g.position.set(a.x,a.y,surfaceZ(a.x,a.y));
+      g.position.set(a.x,a.y,surfaceZ(a.x,a.y)+cover.depthAt(a.x,a.y)*snowAmount*(a.kind==='person'?0.3:0.6));
       const far=poseRate<60 && eye.distanceToSquared(g.position)>420*420;
       a.poseTime=(a.poseTime||0)+dtSim;
       if(far&&!a.jump&&a.poseTime+0.001<1/poseRate)continue;
@@ -1860,6 +1871,7 @@ export function buildWorld(mat) {
     wheelGroup.rotation.x = -t * 0.42;
 
     stepLandActors(t, dt);
+    cover.update(dt);
     stepSkaters(activeIce, t, dt, pondBounds);
     iceTrails.update(t, mat.uniforms.uDay.value);
 
@@ -1878,6 +1890,34 @@ export function buildWorld(mat) {
     bursts.tick(dt);
   }
 
+  /* ---------- Lying snow and footprints ---------- */
+  let snowAmount = 1;
+  const roadRects = [
+    [57, -51, 166, 270], [-52, -68, 96, 216], [-64, 61, 80, 44], [56, 176, 112, 104],
+    ...NS_ROADS.map((s) => [s.x, (s.y0 + s.y1) / 2, s.w, s.y1 - s.y0]),
+    ...EW_ROADS.map((s) => [(s.x0 + s.x1) / 2, s.y, s.x1 - s.x0, s.w]),
+  ];
+  const onTerrace = (x, y) => x >= -3 && x <= 115 && y >= 121 && y <= 231;
+  const cover = buildSnowCover({
+    mat,
+    material: MA.snowcover,
+    rawId: packId(1, 1),
+    base: (x, y) => (onBridgeDeck(x, y) ? 2.2 + grade(y) : onTerrace(x, y) ? 3.95 + grade(176) : hillside(x, y) + 0.3),
+    roads: roadRects,
+    obstacles,
+    streamDist,
+    pond: pondBounds,
+    blocked: (x, y) => x >= 39 && x <= 73 && y >= 110 && y < 122, // church steps stay swept
+    deck: onBridgeDeck,
+  });
+  root.add(cover.mesh);
+  const setSnow = (amount, level) => {
+    cover.uploadInterval = level < 2 ? 0.1 : 0.05;
+    snowAmount = amount;
+    mat.uniforms.uSnowDepth.value = amount;
+    cover.mesh.visible = amount > 0;
+  };
+
   // Static geometry is cached separately from doors, characters and moving props.
   root.traverse(o=>{
     if(o.isMesh&&o.layers.isEnabled(0)&&!o.layers.isEnabled(2))o.layers.enable(3);
@@ -1892,7 +1932,7 @@ export function buildWorld(mat) {
   }
 
   return {
-    root, snow, smoke, bursts, iceTrails, detail, update, warmup, reactions, actorMap,
+    root, snow, smoke, bursts, iceTrails, detail, update, warmup, reactions, actorMap, setSnow,
     setPopulation, auditState: { doors, get skaters(){return activeIce}, landActors, obstacles, pondBounds, pushOutObstacles, findPath },
     landmarks: {
       church: [churchX, churchY - 12, 68+grade(churchY)],
