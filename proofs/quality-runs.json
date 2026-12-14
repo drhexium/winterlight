@@ -1,0 +1,311 @@
+[
+  {
+    "q": "baseline",
+    "gpu": "ANGLE (AMD, AMD Radeon RX 6600 (0x000073FF) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "buffer": [
+      960,
+      540
+    ],
+    "seconds": 6.007199999988079,
+    "count": 192,
+    "fps": 31.9616460248337,
+    "avgTriangles": 3586701,
+    "avgDraws": 831,
+    "samples": 190,
+    "gpuMs": 16.81776442105263
+  },
+  {
+    "q": "3",
+    "gpu": "ANGLE (AMD, AMD Radeon RX 6600 (0x000073FF) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "buffer": [
+      960,
+      540
+    ],
+    "seconds": 6.00559999999404,
+    "count": 192,
+    "fps": 31.970161182927693,
+    "avgTriangles": 2122400,
+    "avgDraws": 831,
+    "samples": 190,
+    "gpuMs": 21.709606368421056,
+    "active": {
+      "active": 3,
+      "name": "Ultra",
+      "target": 60,
+      "battery": false,
+      "shadow": 2048
+    }
+  },
+  {
+    "q": "2",
+    "gpu": "ANGLE (AMD, AMD Radeon RX 6600 (0x000073FF) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "buffer": [
+      960,
+      540
+    ],
+    "seconds": 6.00670000000298,
+    "count": 192,
+    "fps": 31.96430652436525,
+    "avgTriangles": 1553895,
+    "avgDraws": 833,
+    "samples": 190,
+    "gpuMs": 8.358713684210528,
+    "active": {
+      "active": 2,
+      "name": "Balanced",
+      "target": 60,
+      "battery": false,
+      "shadow": 1536
+    }
+  },
+  {
+    "q": "1",
+    "gpu": "ANGLE (AMD, AMD Radeon RX 6600 (0x000073FF) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "buffer": [
+      960,
+      540
+    ],
+    "seconds": 6.0002999999970195,
+    "count": 180,
+    "fps": 29.99850007501115,
+    "avgTriangles": 1430190,
+    "avgDraws": 924,
+    "samples": 179,
+    "gpuMs": 5.275320893854747,
+    "active": {
+      "active": 1,
+      "name": "Economy",
+      "target": 30,
+      "battery": false,
+      "shadow": 1024
+    }
+  },
+  {
+    "q": "0",
+    "gpu": "ANGLE (AMD, AMD Radeon RX 6600 (0x000073FF) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "buffer": [
+      640,
+      360
+    ],
+    "seconds": 6.0115,
+    "count": 180,
+    "fps": 29.942609997504782,
+    "avgTriangles": 1430186,
+    "avgDraws": 924,
+    "samples": 179,
+    "gpuMs": 4.2295497206703905,
+    "active": {
+      "active": 0,
+      "name": "Low-end",
+      "target": 30,
+      "battery": false,
+      "shadow": 512
+    }
+  },
+  {
+    "q": "1",
+    "gpu": "ANGLE (AMD, AMD Radeon RX 6600 (0x000073FF) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "buffer": [
+      960,
+      540
+    ],
+    "seconds": 6.012199999988079,
+    "count": 180,
+    "fps": 29.939123781703355,
+    "avgTriangles": 1430177,
+    "avgDraws": 924,
+    "samples": 179,
+    "gpuMs": 5.1202610614525135,
+    "active": {
+      "active": 1,
+      "name": "Economy",
+      "target": 30,
+      "battery": false,
+      "shadow": 1024
+    }
+  },
+  {
+    "q": "0",
+    "gpu": "ANGLE (AMD, AMD Radeon RX 6600 (0x000073FF) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "buffer": [
+      640,
+      360
+    ],
+    "seconds": 6.0017999999970195,
+    "count": 180,
+    "fps": 29.991002699205136,
+    "avgTriangles": 1430134,
+    "avgDraws": 924,
+    "samples": 179,
+    "gpuMs": 4.606800837988828,
+    "active": {
+      "active": 0,
+      "name": "Low-end",
+      "target": 30,
+      "battery": false,
+      "shadow": 512
+    }
+  },
+  {
+    "q": "2",
+    "gpu": "ANGLE (AMD, AMD Radeon RX 6600 (0x000073FF) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "buffer": [
+      960,
+      540
+    ],
+    "seconds": 6.00370000000298,
+    "count": 192,
+    "fps": 31.98027882804016,
+    "avgTriangles": 1553895,
+    "avgDraws": 833,
+    "samples": 190,
+    "gpuMs": 7.670771052631581,
+    "active": {
+      "active": 2,
+      "name": "Balanced",
+      "target": 60,
+      "battery": false,
+      "shadow": 1536
+    }
+  },
+  {
+    "q": "3",
+    "gpu": "ANGLE (AMD, AMD Radeon RX 6600 (0x000073FF) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "buffer": [
+      960,
+      540
+    ],
+    "seconds": 6.010100000008941,
+    "count": 192,
+    "fps": 31.946223856460687,
+    "avgTriangles": 2122583,
+    "avgDraws": 831,
+    "samples": 190,
+    "gpuMs": 12.555269263157898,
+    "active": {
+      "active": 3,
+      "name": "Ultra",
+      "target": 60,
+      "battery": false,
+      "shadow": 2048
+    }
+  },
+  {
+    "q": "baseline",
+    "gpu": "ANGLE (AMD, AMD Radeon RX 6600 (0x000073FF) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "buffer": [
+      960,
+      540
+    ],
+    "seconds": 6.007,
+    "count": 192,
+    "fps": 31.962710171466625,
+    "avgTriangles": 3586711,
+    "avgDraws": 831,
+    "samples": 190,
+    "gpuMs": 15.969469315789473
+  },
+  {
+    "q": "2",
+    "gpu": "ANGLE (AMD, AMD Radeon RX 6600 (0x000073FF) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "buffer": [
+      960,
+      540
+    ],
+    "seconds": 6.012,
+    "count": 192,
+    "fps": 31.93612774451098,
+    "avgTriangles": 1553884,
+    "avgDraws": 833,
+    "samples": 190,
+    "gpuMs": 19.139342894736842,
+    "active": {
+      "active": 2,
+      "name": "Balanced",
+      "target": 60,
+      "battery": false,
+      "shadow": 1536
+    }
+  },
+  {
+    "q": "baseline",
+    "gpu": "ANGLE (AMD, AMD Radeon RX 6600 (0x000073FF) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "buffer": [
+      960,
+      540
+    ],
+    "seconds": 6.0105,
+    "count": 192,
+    "fps": 31.9440978287996,
+    "avgTriangles": 3586698,
+    "avgDraws": 831,
+    "samples": 190,
+    "gpuMs": 17.58190278947368
+  },
+  {
+    "q": "0",
+    "gpu": "ANGLE (AMD, AMD Radeon RX 6600 (0x000073FF) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "buffer": [
+      640,
+      360
+    ],
+    "seconds": 6.01529999999702,
+    "count": 180,
+    "fps": 29.923694578838823,
+    "avgTriangles": 1430185,
+    "avgDraws": 924,
+    "samples": 179,
+    "gpuMs": 4.19399687150838,
+    "active": {
+      "active": 0,
+      "name": "Low-end",
+      "target": 30,
+      "battery": false,
+      "shadow": 512
+    }
+  },
+  {
+    "q": "3",
+    "gpu": "ANGLE (AMD, AMD Radeon RX 6600 (0x000073FF) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "buffer": [
+      960,
+      540
+    ],
+    "seconds": 6.0075,
+    "count": 192,
+    "fps": 31.960049937578027,
+    "avgTriangles": 2122581,
+    "avgDraws": 831,
+    "samples": 190,
+    "gpuMs": 7.997887421052633,
+    "active": {
+      "active": 3,
+      "name": "Ultra",
+      "target": 60,
+      "battery": false,
+      "shadow": 2048
+    }
+  },
+  {
+    "q": "1",
+    "gpu": "ANGLE (AMD, AMD Radeon RX 6600 (0x000073FF) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "buffer": [
+      960,
+      540
+    ],
+    "seconds": 6.01120000000298,
+    "count": 180,
+    "fps": 29.94410433855316,
+    "avgTriangles": 1430134,
+    "avgDraws": 924,
+    "samples": 179,
+    "gpuMs": 5.281809385474861,
+    "active": {
+      "active": 1,
+      "name": "Economy",
+      "target": 30,
+      "battery": false,
+      "shadow": 1024
+    }
+  }
+]

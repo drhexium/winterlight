@@ -1,0 +1,10 @@
+node_modules/
+
+*.exe
+*.zip
+.env*
+*.log
+proofs/*
+!proofs/*.cjs
+!proofs/SettingsTest.cs
+!proofs/compare.html

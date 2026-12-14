@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Winterlight · Christmas on the Eisbach</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  
+  <meta name="description" content="Explore a snowy Christmas market, skating pond and candlelit Alpine village. Watch the night unfold in 3D or download the Windows wallpaper.">
+  <meta property="og:title" content="Winterlight · An Alpine Christmas">
+  <meta property="og:image" content="https://drhexium.github.io/winterlight/preview.png">
+  <meta property="og:url" content="https://drhexium.github.io/winterlight/">
+  <link rel="icon" href="icon.png">
+  <style>
+    nav {position:fixed;left:14px;top:14px;display:flex;align-items:center;gap:12px;
+      border-radius:24px;padding:7px 14px;background:#09112ace;border:1px solid #ffffff35;
+      backdrop-filter:blur(10px);font-size:13px;font-weight:600;z-index:5}
+    nav a {color:#ffd978;text-decoration:none}
+    nav a:last-child {color:#e6efff;border-left:1px solid #ffffff35;padding-left:12px}
+    nav a:hover, nav a:focus-visible {text-decoration:underline}
+    @media(max-width:510px){nav a:last-child{display:none}nav{font-size:12px}}
+    #fallback{display:block;width:100vw;height:100vh;object-fit:cover}
+    #fallback[hidden],nav[hidden]{display:none}
+  
+    :root {
+      --bg: rgba(9, 14, 42, 0.72);
+      --bg-strong: rgba(12, 18, 52, 0.86);
+      --border: rgba(176, 206, 255, 0.22);
+      --text: #e6efff;
+      --muted: rgba(214, 228, 255, 0.65);
+      --gold: #ffd978;
+      --gold-soft: rgba(255, 217, 120, 0.18);
+      --accent: #74a8ff;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: #060b34;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      color: var(--text);
+      user-select: none;
+    }
+    #c {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      cursor: grab;
+      touch-action: none;
+    }
+    #c.pixelated {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    /* Collapsible top-right HUD (leaves top-left moon unobstructed) */
+    #hud-wrap {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+    }
+    #ui-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 13px;
+      border-radius: 999px;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      box-shadow: 0 6px 22px rgba(0, 4, 24, 0.42);
+      transition: background 0.2s, border-color 0.2s, transform 0.15s;
+    }
+    #ui-toggle:hover {
+      background: var(--bg-strong);
+      border-color: rgba(255, 217, 120, 0.45);
+    }
+    #ui-toggle .dot {
+      color: var(--gold);
+      font-size: 13px;
+    }
+    #ui-clock {
+      font-variant-numeric: tabular-nums;
+      color: var(--gold);
+      font-weight: 600;
+      padding-left: 4px;
+      border-left: 1px solid var(--border);
+    }
+
+    #ui {
+      width: min(276px, calc(100vw - 28px));
+      max-height: calc(100vh - 68px);
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 217, 120, 0.35) transparent;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 13px 11px;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 14px 36px rgba(0, 4, 24, 0.56);
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    #ui::-webkit-scrollbar {
+      width: 5px;
+    }
+    #ui::-webkit-scrollbar-thumb {
+      background: rgba(255, 217, 120, 0.32);
+      border-radius: 999px;
+    }
+    #ui.collapsed {
+      display: none;
+    }
+    .sec-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 3px;
+    }
+    .sec-title {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .sec-head .sec-title {
+      margin-top: 0;
+    }
+    .mini-btn {
+      appearance: none;
+      border: 1px solid rgba(176, 206, 255, 0.2);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--muted);
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-size: 9.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .mini-btn:hover {
+      color: var(--gold);
+      border-color: rgba(255, 217, 120, 0.45);
+      background: rgba(255, 255, 255, 0.12);
+    }
+    .chips {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
+    }
+    .chips.views {
+      grid-template-columns: repeat(3, 1fr);
+    }
+    .chip {
+      appearance: none;
+      border: 1px solid rgba(176, 206, 255, 0.18);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+      border-radius: 7px;
+      padding: 4px 2px;
+      font-size: 10.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      text-align: center;
+    }
+    .chip:hover {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 217, 120, 0.4);
+    }
+    .chip.active {
+      background: var(--gold-soft);
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .row span {
+      color: var(--text);
+      font-size: 11.5px;
+      white-space: nowrap;
+    }
+    .row .val {
+      color: var(--gold);
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+      min-width: 34px;
+      text-align: right;
+    }
+    .slider-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 1;
+      justify-content: flex-end;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 104px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(180, 208, 255, 0.22);
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--gold);
+      border: 2px solid #162052;
+      box-shadow: 0 0 8px rgba(255, 217, 120, 0.65);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--gold);
+      border: 2px solid #162052;
+    }
+
+    select {
+      background: rgba(18, 26, 68, 0.9);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 3px 8px;
+      font-size: 11.5px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .toggles {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px 8px;
+      padding-top: 2px;
+    }
+    .tog {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .tog input {
+      accent-color: var(--gold);
+      margin: 0;
+      cursor: pointer;
+    }
+
+    .help {
+      border-top: 1px solid rgba(176, 206, 255, 0.14);
+      padding-top: 7px;
+      font-size: 10.5px;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+
+    /* Bottom centered interactive toast & hover caption */
+    #hint {
+      position: fixed;
+      left: 50%;
+      bottom: 16px;
+      transform: translateX(-50%);
+      color: var(--text);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      padding: 6px 16px;
+      border-radius: 999px;
+      font-size: 12px;
+      letter-spacing: 0.01em;
+      box-shadow: 0 6px 20px rgba(0, 4, 24, 0.42);
+      opacity: 0.72;
+      transition: opacity 0.35s ease, border-color 0.25s ease;
+      pointer-events: none;
+      white-space: nowrap;
+      max-width: 92vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #hint.active {
+      opacity: 1;
+      border-color: rgba(255, 217, 120, 0.48);
+    }
+    summary {cursor:pointer;color:var(--gold);font-size:12px;font-weight:600;padding:10px 0 4px}
+    body[data-wallpaper] #c, body[data-wallpaper] #hud-wrap, body[data-wallpaper] #hint {pointer-events:none;cursor:default}
+    body[data-wallpaper] #hud-wrap, body[data-wallpaper] #hint {display:none!important}
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <nav aria-label="Winterlight">
+    <a href="https://github.com/drhexium/winterlight/releases/latest" target="_blank" rel="noopener">↓ Get wallpaper</a>
+    <a href="https://github.com/drhexium/winterlight" target="_blank" rel="noopener">GitHub</a>
+  </nav>
+
+  <div id="hud-wrap">
+    <button id="ui-toggle" type="button" aria-controls="ui" title="Toggle controls (H)">
+      <span class="dot">&#10052;</span>
+      <span>Settings</span>
+      <span id="ui-clock">22:00</span>
+    </button>
+    <div id="ui"></div>
+  </div>
+
+  <div id="hint">Drag to orbit · Scroll to zoom · Click the church, stalls, snowman, tree, skaters, or pets</div>
+  
+  <script src="bundle.js"></script>
+  <script>
+    const params=new URLSearchParams(location.search);
+    if(params.get('ui')==='0')document.querySelector('nav').hidden=true;
+    if(window.__app){
+      if(!params.has('panel'))window.__app.setPanelOpen(false);
+    }else{
+      document.querySelector('#hud-wrap').hidden=true;
+      document.querySelector('#hud-wrap').style.display='none';
+      document.querySelector('#c').style.display='none';
+      const fallback=new Image();
+      fallback.id='fallback';
+      fallback.src='preview.png';
+      fallback.alt='Winterlight Christmas village';
+      document.body.append(fallback);
+      const hint=document.querySelector('#hint');
+      hint.textContent='Still preview · Enable WebGL 2 for the animated village';
+      hint.classList.add('active');
+    }
+  </script>
+</body>
+</html>

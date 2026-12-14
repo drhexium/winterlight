@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Winterlight · Quality comparison</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#09152a;color:#ecf3ff;font:16px/1.5 system-ui,sans-serif}
+main{width:min(96vw,1920px);margin:2vh auto}header,.bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.7em}
+h1{font-size:clamp(20px,2vw,32px);font-weight:550;margin:.45em 0}nav{display:flex;gap:.35em;flex-wrap:wrap}
+button{color:#dce7ff;background:#17294a;border:1px solid #395177;font:inherit;border-radius:8px;padding:.4em .8em;cursor:pointer}
+button[aria-pressed=true]{color:#10203a;background:#ffda90;border-color:#ffeccc}figure{position:relative;margin:1em 0;--x:50%;overflow:hidden}
+img{display:block;width:100%;image-rendering:pixelated}#after{position:absolute;inset:0;clip-path:inset(0 0 0 var(--x))}
+i{position:absolute;left:var(--x);inset-block:0;width:2px;background:#ffeac4;box-shadow:0 0 8px #081529}
+input{cursor:ew-resize;accent-color:#ffd483;min-width:100px;flex:1}
+p{color:#b4c6e4;font-size:.92em}strong{color:#ffda90}
+</style>
+<main><header><h1>Winterlight · Graphics quality</h1><nav aria-label="Quality presets"></nav></header>
+<figure><img src="quality-baseline.png" alt="Previous renderer"><img id="after" src="quality-2.png" alt="Balanced"><i></i></figure>
+<div class="bar">Previous<input type="range" min="0" max="100" value="50" aria-label="Comparison divider"><strong>Balanced</strong></div>
+<p>Move the divider to compare full HD captures. Snow and people move between shots. For a closer look, click the image to open the selected capture at its original resolution.</p>
+</main><script>
+const fig=document.querySelector('figure'),image=document.querySelector('#after'),range=document.querySelector('input');
+range.oninput=()=>fig.style.setProperty('--x',range.value+'%');
+fig.onclick=()=>window.open(image.src,'_blank','noopener');
+['Low-end','Economy','Balanced','Ultra'].forEach((name,i)=>{
+ const b=document.createElement('button');b.textContent=name;b.setAttribute('aria-pressed',i===2);
+ b.onclick=()=>{
+  document.querySelectorAll('button').forEach(el=>el.setAttribute('aria-pressed',el===b));
+  image.src='quality-'+i+'.png';image.alt=name;document.querySelector('strong').textContent=name;
+ };
+ document.querySelector('nav').append(b);
+});
+</script></html>
