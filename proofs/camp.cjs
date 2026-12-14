@@ -25,6 +25,30 @@ const url = (file) =>
     await p.locator('#u_music').check();
     await p.locator('#campScene').click();
     await p.waitForTimeout(500);
+    const bounds = await p.evaluate(() =>
+      __app.world.tentBounds.map((b) => [b.min.x, b.max.x]),
+    );
+    assert.equal(bounds.length, 3);
+    for (let i = 1; i < bounds.length; i++)
+      assert.ok(bounds[i][0] - bounds[i - 1][1] > 1);
+    assert.ok(await p.locator('#u_cats').isHidden());
+    const animals = () =>
+      p.evaluate(() =>
+        __app.world.root.children
+          .filter((o) => o.visible && /^(Camp dog|Squirrel )/.test(o.name))
+          .map((o) => o.name),
+      );
+    for (const key of ['campDog', 'squirrels'])
+      await p.locator('#u_' + key).press('Home');
+    assert.deepEqual(await animals(), []);
+    for (const key of ['campDog', 'squirrels'])
+      await p.locator('#u_' + key).press('End');
+    assert.deepEqual(await animals(), [
+      'Camp dog',
+      'Squirrel 1',
+      'Squirrel 2',
+      'Squirrel 3',
+    ]);
     await p.locator('#u_campers').press('Home');
     assert.equal(await p.evaluate(() => __app.S.campers), 0);
     await p.locator('#u_campers').press('End');
@@ -80,6 +104,8 @@ const url = (file) =>
       wallpaperPropertyListener.applyUserProperties({
         scene: { value: 1 },
         campers: { value: 4 },
+        campDog: { value: 0 },
+        squirrels: { value: 1 },
         snow: { value: 474 },
         magnification: { value: 58 },
         horizontal: { value: 24 },
@@ -96,6 +122,7 @@ const url = (file) =>
       [1, 4, 474, 1],
     );
     await p.screenshot({ path: path.join(__dirname, 'camp-wide-view.png') });
+    assert.deepEqual(await animals(), ['Squirrel 1']);
     console.log('Errors', errors);
     assert.deepEqual(errors, []);
   } finally {

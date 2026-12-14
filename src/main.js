@@ -21,6 +21,11 @@ const governor = new Governor();
 let battery = false;
 const S = {
   scene: ['camp', '1'].includes(qs.get('scene')) ? 1 : 0,
+  campDog: (qs.get('campDog') ?? qs.get('dogs')) === '0' ? 0 : 1,
+  squirrels: Math.min(
+    3,
+    Math.max(0, Math.round(Number(qs.get('squirrels') ?? 3) || 0)),
+  ),
   campers: Math.min(
     9,
     Math.max(0, Math.round(Number(qs.get('campers') ?? 6) || 0)),
@@ -908,6 +913,8 @@ function buildUI() {
     </div>
     <div id="lifeTitle" class="sec-title">Village life</div>
     <label class="row" id="campCount">Campers<span class="slider-wrap"><input id="u_campers" type="range" min="0" max="9"><span class="val" id="v_campers"></span></span></label>
+    <label class="row">Camp dog<span class="slider-wrap"><input id="u_campDog" type="range" min="0" max="1"><span class="val" id="v_campDog"></span></span></label>
+    <label class="row">Squirrels<span class="slider-wrap"><input id="u_squirrels" type="range" min="0" max="3"><span class="val" id="v_squirrels"></span></span></label>
     ${Object.entries(counts)
       .map(
         ([
@@ -1006,7 +1013,8 @@ function buildUI() {
   const $ = (id) => document.getElementById(id);
   $('villageScene').onclick = () => chooseScene(0);
   $('campScene').onclick = () => chooseScene(1);
-  $('u_campers').oninput = (e) => setCampers(e.target.value);
+  for (const key of ['campers', 'campDog', 'squirrels'])
+    $('u_' + key).oninput = (e) => setCampCount(key, e.target.value);
   renderStyle(S.px);
   $('resetCam').onclick = resetCamera;
   for (const [key] of cameraControls)
@@ -1121,8 +1129,11 @@ function performanceSetting(key, value) {
     S[key] = value === true || value === 1 || value === '1' || value === 'true';
   governor.reset();
 }
-function setCampers(value) {
-  S.campers = Math.min(9, Math.max(0, Math.round(Number(value) || 0)));
+function setCampCount(key, value) {
+  S[key] = Math.min(
+    { campers: 9, campDog: 1, squirrels: 3 }[key],
+    Math.max(0, Math.round(Number(value) || 0)),
+  );
   world.setPopulation(S);
   syncUI();
 }
@@ -1132,10 +1143,14 @@ function syncUI() {
   byId('villageScene').setAttribute('aria-pressed', String(!S.scene));
   byId('campScene').setAttribute('aria-pressed', String(!!S.scene));
   byId('lifeTitle').textContent = S.scene ? 'Camp life' : 'Village life';
-  byId('u_people').closest('label').style.display = S.scene ? 'none' : 'flex';
-  byId('campCount').style.display = S.scene ? 'flex' : 'none';
-  byId('u_campers').value = S.campers;
-  byId('v_campers').textContent = S.campers;
+  for (const key of ['people', 'cats', 'dogs'])
+    byId('u_' + key).closest('label').style.display = S.scene ? 'none' : 'flex';
+  for (const key of ['campers', 'campDog', 'squirrels']) {
+    const input = byId('u_' + key);
+    input.closest('label').style.display = S.scene ? 'flex' : 'none';
+    input.value = S[key];
+    byId('v_' + key).textContent = S[key];
+  }
   for (const key of ['quality', 'fps']) {
     const el = document.getElementById('u_' + key);
     el.value = S[key];
@@ -1216,7 +1231,9 @@ window.livelyPropertyListener = function (name, val) {
       chooseScene(val);
       break;
     case 'campers':
-      setCampers(val);
+    case 'campDog':
+    case 'squirrels':
+      setCampCount(name, val);
       break;
     case 'view':
       if (Object.hasOwn(VIEWS, val)) goView(val);

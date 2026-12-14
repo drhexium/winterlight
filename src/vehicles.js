@@ -213,25 +213,6 @@ export function expeditionTruck(c, model) {
         block([0, -L - 0.6, 9 + i * 0.9], [13, 0.18, 0.23], trim);
       for (const x of [-4, 0, 4])
         block([x, -L - 0.83, 12.77], [1.24, 0.42, 0.55], marker);
-      const letters = [
-        '111100110100100',
-        '111101101101111',
-        '110101110101101',
-        '110101101101110',
-      ];
-      for (let i = 0; i < letters.length; i++) {
-        for (let j = 0; j < 15; j++)
-          if (letters[i][j] === '1')
-            block(
-              [
-                (i - 1.5) * 3 + ((j % 3) - 1) * 0.71,
-                -L - 0.84,
-                11.86 - Math.floor(j / 3) * 0.51,
-              ],
-              [0.72, 0.42, 0.52],
-              MA.stone,
-            );
-      }
       block([0, -L - 1.22, 5.24], [13, 1.7, 0.74], alloy);
     }
     for (const d of [-1, 1]) {

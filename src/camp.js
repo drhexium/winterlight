@@ -1,3 +1,4 @@
+import { fire } from './hearth.js';
 import * as THREE from 'three';
 import {
   B,
@@ -72,8 +73,8 @@ function forest(root, mat, random) {
   }
   for (const [x, y, h] of [
     [-98, 47, 83],
-    [-71, 75, 59],
-    [-48, 85, 43],
+    [-83, 91, 59],
+    [-48, 96, 43],
     [78, 99, 66],
     [121, 79, 78],
     [143, -23, 91],
@@ -228,84 +229,95 @@ function canvasTent(c) {
   }
 }
 
-function fire(root, mat, random) {
-  const flames = [];
-  const colors = [
-    G('flame gold', '#ff8a15', 15, 1.46),
-    G('flame tip', '#fe3509', 15, 1.08),
-    G('flame heart', '#ffea82', 15, 1.94),
-  ];
-  const hearth = new THREE.Group();
-  hearth.position.y = fireY;
-  root.add(hearth);
-  for (let i = 0; i < 21; i++) {
-    const b = new B(),
-      a = i * 2.4,
-      r = i % 3 === 0 ? 1 : 2.1 + random() * 2;
-    const h = (i % 3 === 0 ? 11 : 6) + 5 * random();
-    // Bent, tapered sheets of flame. Separate hot cores and cooler wisps.
-    const radii = [1.11, 1.68, 1.34, 0.87, 0.54, 0.24, 0.014];
-    const center = (j) => [
-      sin(j * 1.17 + i) * 0.15 * j,
-      0.12 * j * cos(i + j),
-      (h * j) / 6,
-    ];
-    for (let j = 0; j < 6; j++) {
-      const tint = j > 3 ? 1 : i % 3 === 0 && j < 3 ? 2 : 0;
-      b.add(
-        conebt(center(j), center(j + 1), radii[j], radii[j + 1], 6),
-        colors[tint],
-        1,
-      );
-    }
-    const m = new THREE.Mesh(b.geometry(), mat);
-    m.position.set(cos(a) * r, sin(a) * r, 1.65);
-    m.rotation.z = a;
-    hearth.add(m);
-    flames.push(m);
+function woodlandSquirrels(root, mat) {
+  const fur = cm('#b45126'),
+    red = cm('#dc7736'),
+    chin = cm('#ffdb9e'),
+    dark = cm('#41202a');
+  const body = new B(),
+    tail = new B();
+  function oval(x, y, z, w, d, h, color) {
+    body.add(sph([x, y, z], 1, 9, [w, d, h]), color, 1);
   }
-  const b = new B();
-  b.add(sph([0, 0, 0], 0.19, 6, [1, 1, 2]), colors[0], 1);
-  const sparks = new THREE.InstancedMesh(b.geometry(), mat, 62),
-    d = new THREE.Object3D();
-  sparks.frustumCulled = false;
-  hearth.add(sparks);
-  return (t) => {
-    const wind = mat.uniforms.uWindSway.value;
-    mat.uniforms.uFlick.value[15] =
-      1 + 0.084 * sin(11 * t) + 0.06 * sin(17 * t) + 0.08 * cos(4.5 * t);
-    flames.forEach((m, i) => {
-      m.scale.z =
-        0.79 +
-        0.23 * sin(8 * t + i * 3.1) +
-        0.14 * sin(14.1 * t + i) +
-        0.09 * sin(5 * t);
-      m.rotation.y = 0.12 * wind + 0.19 * cos(i * 3.4 + t * 6);
-      m.rotation.x = 0.15 * sin(t * 4.6 + i * 2.2);
-    });
-    for (let i = 0; i < sparks.count; i++) {
-      const life = (i * 0.618 + t * (0.21 + 0.11 * sin(i * 31))) % 1;
-      const a = i * 53 + t * 1.2;
-      d.position.set(
-        (2 + life * 6) * cos(a) + life * life * 12 * wind,
-        (3 + life * 4) * sin(a),
-        4 + life * (24 + 11 * sin(i)),
-      );
-      d.scale.setScalar(
-        Math.sin(life * PI) * (0.92 + 0.4 * sin(i * 7 + t * 8)),
-      );
-      d.rotation.y = 0.3 * wind;
-      d.updateMatrix();
-      sparks.setMatrixAt(i, d.matrix);
-    }
-    sparks.instanceMatrix.needsUpdate = true;
-  };
+  oval(0, 0, 1.58, 0.81, 0.82, 1.34, fur);
+  oval(0, -0.52, 1.65, 0.59, 0.42, 1.06, chin);
+  oval(0, -0.43, 3.04, 0.79, 0.8, 0.76, red);
+  oval(0, -1.03, 2.86, 0.47, 0.49, 0.33, chin);
+  oval(0, -1.5, 2.97, 0.19, 0.16, 0.13, dark);
+  for (const side of [-1, 1]) {
+    oval(0.56 * side, 0.17, 0.89, 0.54, 0.75, 0.73, red);
+    oval(0.61 * side, -0.45, 0.24, 0.31, 0.83, 0.21, fur);
+    oval(0.49 * side, -0.89, 1.99, 0.23, 0.49, 0.22, red);
+    oval(0.63 * side, -0.87, 3.22, 0.16, 0.17, 0.2, dark);
+    body.add(
+      conebt(
+        [0.45 * side, -0.16, 3.43],
+        [0.64 * side, -0.02, 4.35],
+        0.3,
+        0.04,
+        7,
+      ),
+      fur,
+      1,
+    );
+  }
+  const curl = [
+    [0, 0, 0.32],
+    [0.97, 0.34, 0.52],
+    [1.68, 1.37, 0.78],
+    [1.63, 2.51, 0.91],
+    [1.04, 3.32, 0.68],
+    [0.35, 3.63, 0.37],
+    [-0.27, 3.61, 0.03],
+  ];
+  for (let i = 1; i < curl.length; i++) {
+    const [y, z, r] = curl[i - 1],
+      [a, b, w] = curl[i];
+    tail.add(conebt([0, y, z], [0, a, b], r, w, 9), i > 4 ? red : fur, 1);
+    if (i < 6) tail.add(sph([0, a, b], w, 9), i >= 4 ? red : fur, 1);
+  }
+  const torso = body.geometry(),
+    brush = tail.geometry();
+  return [
+    [-44, -61, 0, 9, -5],
+    [50, -66, 0, 9, 7],
+    [-71, -46, 8.05, 0, 0],
+  ].map(([x, y, z, dx, dy], i) => {
+    const group = new THREE.Group(),
+      face = new THREE.Mesh(torso, mat),
+      plume = new THREE.Mesh(brush, mat);
+    group.name = 'Squirrel ' + (i + 1);
+    group.add(face, plume);
+    root.add(group);
+    plume.position.set(0, 0.59, 0.7);
+    plume.scale.set(1.2, 1.24, 1.1);
+    return {
+      group,
+      update(t) {
+        const phase = (t + 6.1 * i) % (19 + i * 2);
+        const forward = sstep(4, 5.55, phase),
+          back = sstep(13, 14.55, phase);
+        const stride = dx ? forward - back : 0;
+        const hop = Math.sin(stride * 3 * PI) ** 2;
+        const turn = sstep(10, 11, phase) - sstep(16, 17, phase);
+        group.position.set(x + dx * stride, y + dy * stride, z + hop * 1.25);
+        group.rotation.z =
+          (dx ? Math.atan2(dx, -dy) : 1.53) - turn * (dx ? PI : 0.42);
+        face.rotation.x =
+          0.07 * sin(t * 4 + i) +
+          hop * 0.65 +
+          0.26 * Math.max(0, sin(t * 1.5 + i)) ** 6;
+        plume.rotation.x = -0.18 - 0.14 * sin(t * 3 + i) - hop * 0.52;
+        plume.rotation.y =
+          0.23 * sin(t * 2 + i) +
+          0.12 * sin(t * 9) * Math.max(0, cos(t + i)) ** 4;
+      },
+    };
+  });
 }
-
 function company(root, mat) {
   const actorMap = new Map(),
-    people = [],
-    pets = [];
+    people = [];
   const colors = [
     '#c53424',
     '#399394',
@@ -456,59 +468,16 @@ function company(root, mat) {
       },
     });
   });
-  for (const cat of [false, true])
-    for (let i = 0; i < 9; i++) {
-      const p = makePet(mat, cat, i);
-      const spots = cat
-        ? [
-            [-40, -9],
-            [34, 18],
-            [6, -43],
-            [-22, 16],
-            [-55, 10],
-            [42, -25],
-            [-37, -33],
-            [60, 14],
-            [16, 8],
-          ]
-        : [
-            [-27, -38],
-            [40, -32],
-            [14, -51],
-            [-14, 3],
-            [42, 3],
-            [-38, 16],
-            [35, -43],
-            [-32, -17],
-            [4, 21],
-          ];
-      const [x, y] = spots[i];
-      p.group.position.set(x, y, 0);
-      root.add(p.group);
-      let jump = 0;
-      actorMap.set(p.objId, {
-        react: () => {
-          jump = 0.56;
-        },
-      });
-      pets.push({
-        p,
-        cat,
-        i,
-        update(t, dt) {
-          const u = (t + i * 8 + (cat ? 5 : 0)) % 34;
-          const a = sstep(9, 13, u) - sstep(24, 28, u);
-          const mv = (u > 9 && u < 13) || (u > 24 && u < 28);
-          p.group.position.x = x + Math.sign(x) * a * (cat ? 5 : 8);
-          p.group.rotation.z =
-            Math.sign(x) *
-            (-1.35 + 2.92 * (sstep(8, 9.3, u) - sstep(13, 15, u)));
-          jump = Math.max(0, jump - dt);
-          p.group.position.z = ((14 * jump) / 0.56) * (1 - jump / 0.56);
-          p.tick(t, mv, dt, 0.26, !mv && !jump);
-        },
-      });
-    }
+  const dog = makePet(mat, false, 0);
+  dog.group.name = 'Camp dog';
+  root.add(dog.group);
+  let jump = 0;
+  actorMap.set(dog.objId, {
+    react: () => {
+      jump = 0.56;
+    },
+  });
+  const squirrels = woodlandSquirrels(root, mat);
   return {
     actorMap,
     setPopulation(s) {
@@ -516,12 +485,28 @@ function company(root, mat) {
         p.group.visible = i < s.campers;
         if (chair) chair.visible = p.group.visible;
       });
-      for (const { p, cat, i } of pets)
-        p.group.visible = i < (cat ? s.cats : s.dogs);
+      dog.group.visible = s.campDog > 0;
+      squirrels.forEach(
+        (animal, index) => (animal.group.visible = index < s.squirrels),
+      );
     },
     animate(t, dt) {
       for (const a of people) if (a.p.group.visible) a.update(t, dt);
-      for (const a of pets) if (a.p.group.visible) a.update(t, dt);
+      for (const animal of squirrels)
+        if (animal.group.visible) animal.update(t);
+      if (!dog.group.visible) return;
+      const u = t % 34;
+      const travel = sstep(9, 13, u) - sstep(24, 28, u);
+      const walking = (u > 9 && u < 13) || (u > 24 && u < 28);
+      jump = Math.max(0, jump - dt);
+      dog.group.position.set(
+        -25 - 10 * travel,
+        -40 - 3 * travel,
+        14 * (jump / 0.56) * (1 - jump / 0.56),
+      );
+      dog.group.rotation.z =
+        1.27 - 3.13 * (sstep(8, 9.3, u) - sstep(13, 15, u));
+      dog.tick(t, walking, dt, 0.26, !walking && !jump);
     },
   };
 }
@@ -559,7 +544,7 @@ export function buildCamp(mat) {
   }
   for (const [model, x, y, yaw] of [
     ['defender', -77, -8, 1.02],
-    ['cruiser', 72, 40, -0.92],
+    ['cruiser', 79, 35, -0.79],
     ['raptor', 76, -20, -1.08],
   ]) {
     const c = place(x, y, yaw);
@@ -572,12 +557,23 @@ export function buildCamp(mat) {
     const nose = model === 'raptor' ? 33 : 27;
     light(x + sin(yaw) * nose, y - cos(yaw) * nose, 9, 16);
   }
-  dome(place(-48, 33, 0.52), true);
-  dome(place(10, 48, -0.29), false);
-  canvasTent(place(-17, 37, 0.14));
-  light(-44, 14, 5, 21, 2);
-  light(4, 34, 5, 28, 2);
-  light(-16, 14, 6, 25, 3);
+  // Keep the entire footprint of each shelter, including its guy ropes, clear.
+  const tentBounds = [];
+  function pitch(x, y, yaw, build) {
+    const first = b.p.length;
+    build(place(x, y, yaw));
+    const bounds = new THREE.Box3();
+    const point = new THREE.Vector3();
+    for (let i = first; i < b.p.length; i += 3)
+      bounds.expandByPoint(point.fromArray(b.p, i));
+    tentBounds.push(bounds);
+  }
+  pitch(-59, 43, 0.16, (c) => dome(c, true));
+  pitch(-10, 43, 0.035, canvasTent);
+  pitch(40, 61, -0.085, (c) => dome(c, false));
+  light(-56, 24, 5, 21, 2);
+  light(38, 42, 5, 28, 2);
+  light(-9, 18, 6, 25, 3);
   // Camp kitchen, enamel mugs, flasks, cooler and cook stove.
   for (const s of [-1, 1])
     for (const d of [-1, 1])
@@ -609,7 +605,7 @@ export function buildCamp(mat) {
   add(box([44, 20, 5], [9.4, 6, 0.86]), MA.cream);
   // A low string of warm bulbs across the tarpaulin and kitchen.
   const posts = [
-    [-62, 14, 23],
+    [-63, 16, 23],
     [-29, 7, 23],
     [2, 8, 24],
     [41, 19, 24],
@@ -658,9 +654,24 @@ export function buildCamp(mat) {
     const a = i * 2.4;
     rod(
       [5.9 * cos(a), fireY + 5.9 * sin(a), 1.2],
-      [1.3 * cos(a), fireY + 1.3 * sin(a), 5 + random() * 2],
-      1.33,
-      MA.woodd,
+      [1.3 * cos(a), fireY + 1.3 * sin(a), 3.7 + random() * 2],
+      1.14,
+      cm('#291922'),
+    );
+  }
+
+  const coal = G('coal cracks', '#ff5412', 15, 1.26);
+  for (let i = 0; i < 64; i++) {
+    const a = i * 2.4,
+      r = 5.5 * Math.sqrt(i / 64);
+    add(
+      sph(
+        [r * cos(a), fireY + r * sin(a), 0.75 + 0.39 * cos(i)],
+        0.58,
+        6,
+        [1.34, 0.83, 0.88],
+      ),
+      i % 3 ? coal : cm('#321722'),
     );
   }
   for (let i = 0; i < 12; i++) {
@@ -763,7 +774,7 @@ export function buildCamp(mat) {
     if (o.isMesh && o.layers.isEnabled(0) && !o.layers.isEnabled(2))
       o.layers.enable(3);
   });
-  const burn = fire(root, mat, random);
+  const burn = fire(root, mat, fireY);
   const snow = snowPoints(
     44000,
     new THREE.Vector3(-560, -520, -34),
@@ -783,6 +794,7 @@ export function buildCamp(mat) {
     root,
     detail,
     ...actors,
+    tentBounds,
     snow,
     smoke,
     bursts,

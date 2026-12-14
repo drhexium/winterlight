@@ -43,7 +43,7 @@
   },
   "cats": {
     "type": "slider",
-    "text": "Cats",
+    "text": "Village cats",
     "value": 5,
     "min": 0,
     "max": 9,
@@ -51,7 +51,7 @@
   },
   "dogs": {
     "type": "slider",
-    "text": "Dogs",
+    "text": "Village dogs",
     "value": 4,
     "min": 0,
     "max": 9,
@@ -213,6 +213,22 @@
     "value": 6,
     "min": 0,
     "max": 9,
+    "step": 1
+  },
+  "campDog": {
+    "type": "slider",
+    "text": "Camp dog",
+    "min": 0,
+    "max": 1,
+    "value": 1,
+    "step": 1
+  },
+  "squirrels": {
+    "type": "slider",
+    "text": "Squirrels",
+    "min": 0,
+    "max": 3,
+    "value": 3,
     "step": 1
   }
 }

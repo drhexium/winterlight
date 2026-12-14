@@ -10,9 +10,9 @@ Two winter scenes in real time. Follow the skaters through the Alpine village or
 
 Open **Start → Winterlight Settings → Basic → Scene** and slide right to **Forest camp** or left to **Village**. In the browser, choose either scene under **Basic**. Use `index.html?scene=camp` to open the camp directly, or `index.html?scene=camp&campers=6&ui=0` for a clean preview. Press **H** for settings.
 
-Each scene has its own starting camera and human population. Choose 0–9 campers or 0–48 villagers. Snow, pets, camera adjustments, quality, clock and music are shared. Use **Advanced → Reset camera** to see the intended framing if you previously changed zoom or pan. The forest camp includes three original expedition vehicles, dome tents, a canvas shelter, a camp kitchen and a fire with drifting smoke and sparks.
+Each scene has its own starting camera and human population. Choose 0–9 campers or 0–48 villagers. Forest camp has its own controls for one optional dog and up to three squirrels. It has no cats. Try `index.html?scene=camp&campDog=0&squirrels=2`. Snow, camera adjustments, quality, clock and music are shared. Use **Advanced → Reset camera** to see the intended framing if you previously changed zoom or pan. The forest camp includes three original expedition vehicles, dome tents, a canvas shelter, a camp kitchen and a fire with drifting smoke and sparks.
 
-[Watch the 12-second camp preview](https://github.com/drhexium/winterlight/releases/download/v2.3.0/camp.mp4)
+[Watch the 12-second camp preview](https://github.com/drhexium/winterlight/releases/download/v2.3.1/camp.mp4)
 
 [![Winterlight at night with a Christmas market, skating pond and illuminated tree](docs/preview.png)](https://drhexium.github.io/winterlight/)
 

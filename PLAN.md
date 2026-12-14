@@ -66,3 +66,10 @@ The uncapped-by-preset 60 FPS modes reached about 32 FPS here. These are elapsed
 - Adjusted the foreground tree line after branches obscured the trucks. Changed the trees to use snow instead of the chalet roof material. Added wind-blown sparks, warmer bounce light, independent cup pivots, a kettle walk and a separate 0–9 camper setting.
 - Tested the initial camp load, round trips through both scenes, host property changes, music continuity, 1080p output and a wider saved camera view with proofs/camp.cjs. Three successive scene round trips showed stable renderer geometry and texture counts. The inactive world remains cached. The first switch may take a moment to build it. No one-hour memory claim.
 - Run node proofs/movie.cjs --camp to capture a 12-second sequence at 24 fps. Verified desktop input isolation, quality controls, saved Windows settings and local Lively startup.
+
+## 2.3.1 · Forest camp refinement
+
+- Removed grille lettering and separated the three tent pitches. Measured gaps of 2.61 and 1.69 world units between their full bounding boxes, including guy ropes. Checked the main view and a raised daylight view.
+- Replaced shared camp pets with one optional dog and three squirrels at the forest edge. Two bound between resting places and one watches from a stump. Village counts remain independent.
+- Replaced rigid flame meshes with wind-blown slices of a rising three-dimensional noise field. Split the first single-column result into jets around the logs. Checked the changing shapes, glow and coal bed across a 12-second capture.
+- Browser and wallpaper tests passed. Three scene round trips held at 864 geometries and 9 textures. Verified the installed Lively bundle, preserved preferences and Windows scene switching.

@@ -116,7 +116,7 @@ static partial class Winterlight {
         int y=0;
         string[] groups={
             "Display|scene quality pixelSize autoOrbit aurora",
-            "Life outdoors|people campers cats dogs snow",
+            "Life outdoors|people campers cats squirrels dogs campDog snow",
             "Music|music volume",
             "Performance|fps adaptive batterySaver",
             "Camera|rotation tilt magnification horizontal vertical orbitSpeed",
@@ -160,14 +160,14 @@ static partial class Winterlight {
                 double step=Convert.ToDouble(row["step"]);
                 int lo=(int)(Convert.ToDouble(row["min"])/step),hi=(int)(Convert.ToDouble(row["max"])/step);
                 int initial=Math.Min(hi,Math.Max(lo,(int)Math.Round(Convert.ToDouble(current["value"])/step)));
-                if(key=="campers")y-=40;
+                if(key=="campers"||key=="campDog"||key=="squirrels")y-=40;
                 var label=Caption(panel,text,16,y,147,36);
                 var value=Caption(panel,Display(key,initial*step),342,y,88,36);
                 value.TextAlign=ContentAlignment.MiddleRight;
                 var slider=new TrackBar{Name=key,AccessibleName=text,Left=160,Top=y+6,Width=180,Minimum=lo,Maximum=hi,Value=initial,TickStyle=TickStyle.None,AutoSize=false,Height=30,LargeChange=Math.Max(1,(hi-lo)/12),BackColor=ink};
                 panel.Controls.Add(slider);
                 if(key=="scene")selector=slider;
-                if(key=="people"||key=="campers")sceneRows[key]=new Control[]{slider,label,value};
+                if(parts[0]=="Life outdoors" && key!="snow")sceneRows[key]=new Control[]{slider,label,value};
                 Label description=null;
                 if(key=="quality"){
                     description=Caption(panel,descriptions[initial],16,y+36,414,30);
@@ -186,7 +186,7 @@ static partial class Winterlight {
         }
         Action swap=()=>{
             foreach(var pair in sceneRows)foreach(var control in pair.Value)
-                control.Visible=pair.Key==(selector.Value==1?"campers":"people");
+                control.Visible=(pair.Key=="campers"||pair.Key=="campDog"||pair.Key=="squirrels")== (selector.Value==1);
         };
         selector.ValueChanged+=(s,e)=>swap();
         swap();
