@@ -55,6 +55,8 @@ static partial class Winterlight {
         if(key=="scene")return value==1?"Forest camp":"Village";
         if(key=="quality")return new[]{"Low-end","Economy","Balanced","Ultra"}[(int)value];
         if(key=="pixelSize")return value==0?"Auto":value+"×";
+        if(key=="hour")return TimeSpan.FromMinutes(Math.Round(value*60)%1440).ToString(@"hh\:mm");
+        if(new[]{"exposure","contrast","keyLight","ambLight","shadows","windows","lamps","poolLight","glow","skyLight","wind","orbitSpeed"}.Contains(key))return value+"%";
         return value.ToString("0.#")+(key=="rotation"||key=="tilt"?"°":key=="magnification"||key=="volume"||key=="snow"||key=="softFocus"||key=="snowCover"?"%":"");
     }
     static Form Settings(){
@@ -62,7 +64,7 @@ static partial class Winterlight {
         var config=Path.Combine(save,monitor.ToString(),"LivelyProperties.json");
         var defaults=Read(Path.Combine(wall,"LivelyProperties.json"));
         var props=File.Exists(config)?Read(config):defaults;
-        int height=Math.Min(725,Screen.PrimaryScreen.WorkingArea.Height-70);
+        int height=Math.Min(820,Screen.PrimaryScreen.WorkingArea.Height-70);
         var f=Window("Winterlight Settings",456,height);
         Caption(f,"Winterlight",16,6,220,36,true);
         var close=ActionButton(f,"Close",350,9,86);
@@ -85,6 +87,9 @@ static partial class Winterlight {
         var pending=new Dictionary<string,string>();
         var timer=new System.Windows.Forms.Timer{Interval=260};
         var cameraReset=new List<Action>();
+        var lightReset=new List<Action>();
+        TrackBar hour=null;
+        CheckBox live=null,cycle=null;
         bool sending=false,closing=false;
         Action<string,string> queue=(key,value)=>{
             pending[key]=value;status.Text="Applying…";timer.Stop();timer.Start();
@@ -121,7 +126,8 @@ static partial class Winterlight {
             "Music|music volume",
             "Performance|fps adaptive batterySaver",
             "Camera|rotation tilt magnification horizontal vertical orbitSpeed",
-            "Light and time|hour realTime cycle glow windows lamps",
+            "Time of day|hour realTime cycle",
+            "Lighting and tone|exposure contrast keyLight ambLight shadows windows lamps poolLight glow skyLight",
             "Atmosphere|wind events sound"
         };
         var panel=basic;
@@ -132,7 +138,27 @@ static partial class Winterlight {
             var parts=group.Split('|');
             Caption(panel,parts[0],16,y,210,39,true);
             if(parts[0]=="Camera")ActionButton(panel,"Reset camera",282,y+1,136).Click+=(s,e)=>cameraReset.ForEach(a=>a());
+            if(parts[0]=="Lighting and tone")ActionButton(panel,"Reset lighting",282,y+1,136).Click+=(s,e)=>lightReset.ForEach(a=>a());
             y+=43;
+            if(parts[0]=="Time of day"){
+                var presets=new[]{"Night","Dawn","Day","Dusk","Live"};
+                for(int i=0;i<presets.Length;i++){
+                    int preset=i;
+                    var button=ActionButton(panel,presets[i],16+i*84,y,78);
+                    button.BackColor=Color.FromArgb(42,59,90);
+                    button.ForeColor=ice;
+                    button.Click+=(s,e)=>{
+                        cycle.Checked=false;
+                        live.Checked=preset==4;
+                        if(!live.Checked){
+                            hour.Value=new[]{220,67,120,180}[preset];
+                            // Reapply even when live time has moved away from the saved hour.
+                            queue("hour",(hour.Value/10.0).ToString(CultureInfo.InvariantCulture));
+                        }
+                    };
+                }
+                y+=42;
+            }
 
             foreach(string k in parts[1].Split(' ')){
                 string key=k;
@@ -144,6 +170,9 @@ static partial class Winterlight {
                 if(key=="magnification")text="Zoom";
                 if(key=="events")text="Stars per 4 minutes";
                 if(key=="sound")text="Action sounds";
+                if(key=="glow")text="Bloom halo";
+                if(key=="cycle")text="Day/night cycle";
+                if(key=="skyLight")text="Sky and haze";
                 if(key=="windows")text="Windows and tents";
                 if(key=="lamps")text="Lamp brightness";
                 if(key=="realTime")text="Sync with clock";
@@ -157,7 +186,13 @@ static partial class Winterlight {
                 if((string)row["type"]=="checkbox"){
                     var box=new CheckBox{Name=key,Left=16,Top=y,Width=392,Height=32,Text=text,Checked=Convert.ToBoolean(current["value"])};
                     panel.Controls.Add(box);
-                    box.CheckedChanged+=(s,e)=>queue(key,box.Checked?"true":"false");
+                    if(key=="realTime")live=box;
+                    if(key=="cycle")cycle=box;
+                    box.CheckedChanged+=(s,e)=>{
+                        if(box.Checked&&box==live)cycle.Checked=false;
+                        if(box.Checked&&box==cycle)live.Checked=false;
+                        queue(key,box.Checked?"true":"false");
+                    };
                     y+=36;continue;
                 }
                 double step=Convert.ToDouble(row["step"]);
@@ -170,6 +205,7 @@ static partial class Winterlight {
                 var slider=new TrackBar{Name=key,AccessibleName=text,Left=160,Top=y+6,Width=180,Minimum=lo,Maximum=hi,Value=initial,TickStyle=TickStyle.None,AutoSize=false,Height=30,LargeChange=Math.Max(1,(hi-lo)/12),BackColor=ink};
                 panel.Controls.Add(slider);
                 if(key=="scene")selector=slider;
+                if(key=="hour")hour=slider;
                 if(parts[0]=="Life outdoors" && key!="snow")sceneRows[key]=new Control[]{slider,label,value};
                 Label description=null;
                 if(key=="quality"){
@@ -178,12 +214,15 @@ static partial class Winterlight {
                     y+=30;
                 }
                 slider.ValueChanged+=(s,e)=>{
-                    double v=slider.Value*step;
+                    if(slider==hour){live.Checked=false;cycle.Checked=false;}
+                    double v=Math.Round(slider.Value*step,4);
                     value.Text=Display(key,v);
                     if(description!=null)description.Text=descriptions[slider.Value];
                     queue(key,v.ToString(CultureInfo.InvariantCulture));
                 };
-                if(parts[0]=="Camera")cameraReset.Add(()=>slider.Value=(int)(Convert.ToDouble(row["value"])/step));
+                Action reset=()=>slider.Value=(int)Math.Round(Convert.ToDouble(row["value"])/step);
+                if(parts[0]=="Camera")cameraReset.Add(reset);
+                if(parts[0]=="Lighting and tone")lightReset.Add(reset);
                 y+=40;
             }
         }

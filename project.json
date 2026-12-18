@@ -196,7 +196,7 @@
         "text": "Hour of day",
         "min": 0,
         "max": 24,
-        "step": 0.5,
+        "step": 0.1,
         "value": 22,
         "index": 20,
         "order": 20
@@ -220,7 +220,7 @@
         "text": "Warm HDR glow",
         "min": 0,
         "max": 200,
-        "step": 10,
+        "step": 1,
         "value": 82,
         "index": 23,
         "order": 23
@@ -321,6 +321,76 @@
         "step": 1,
         "index": 31,
         "order": 31
+      },
+      "exposure": {
+        "type": "slider",
+        "text": "Exposure",
+        "min": 30,
+        "max": 180,
+        "step": 2,
+        "value": 92,
+        "index": 34,
+        "order": 34
+      },
+      "contrast": {
+        "type": "slider",
+        "text": "Contrast",
+        "min": 50,
+        "max": 160,
+        "step": 2,
+        "value": 108,
+        "index": 35,
+        "order": 35
+      },
+      "keyLight": {
+        "type": "slider",
+        "text": "Sun / Moon",
+        "min": 0,
+        "max": 200,
+        "step": 1,
+        "value": 88,
+        "index": 36,
+        "order": 36
+      },
+      "ambLight": {
+        "type": "slider",
+        "text": "Ambient fill",
+        "min": 0,
+        "max": 200,
+        "step": 1,
+        "value": 82,
+        "index": 37,
+        "order": 37
+      },
+      "shadows": {
+        "type": "slider",
+        "text": "Shadow depth",
+        "min": 0,
+        "max": 150,
+        "step": 5,
+        "value": 105,
+        "index": 38,
+        "order": 38
+      },
+      "poolLight": {
+        "type": "slider",
+        "text": "Light spill",
+        "min": 0,
+        "max": 200,
+        "step": 5,
+        "value": 95,
+        "index": 39,
+        "order": 39
+      },
+      "skyLight": {
+        "type": "slider",
+        "text": "Sky & Haze",
+        "min": 20,
+        "max": 200,
+        "step": 1,
+        "value": 88,
+        "index": 40,
+        "order": 40
       }
     }
   }

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#081939"/><stop offset=".6" stop-color="#1858a6"/><stop offset="1" stop-color="#60c5fb"/>
+    </linearGradient>
+    <radialGradient id="halo">
+      <stop stop-color="#ffbf52" stop-opacity=".85"/><stop offset="1" stop-color="#ffc958" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="tile"><rect x="4" y="4" width="248" height="248" rx="56"/></clipPath>
+    <path id="pine" d="M0 0 -29 56 -17 52 -43 98 -24 94 -50 136 50 136 24 94 43 98 17 52 29 56Z"/>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect width="256" height="256" fill="url(#sky)"/>
+    <circle cx="128" cy="50" r="65" fill="url(#halo)"/>
+    <path fill="#ffe283" d="M128 10 137 40 166 48 137 57 128 86 119 57 90 48 119 40Z"/>
+    <path fill="#fff9d6" d="M128 28 133 44 148 48 133 52 128 68 123 52 108 48 123 44Z"/>
+    <g fill="#d8f6ff"><circle cx="49" cy="48" r="5"/><circle cx="198" cy="39" r="4"/><circle cx="223" cy="79" r="5"/><circle cx="75" cy="79" r="3"/></g>
+    <g fill="#092653"><use href="#pine" x="30" y="77"/><use href="#pine" x="231" y="102"/></g>
+    <path fill="#94d6ff" d="M0 174Q96 217 256 162V256H0Z"/>
+    <path fill="#361e39" d="M58 144 128 90 198 144V219H58Z"/>
+    <path fill="#8a4036" d="M71 157 128 114 185 157V216H71Z"/>
+    <path fill="#40253a" d="M165 84H191V142H165Z"/>
+    <path stroke="#effaff" stroke-width="12" stroke-linecap="round" d="M165 84H191"/>
+    <path fill="none" stroke="#102443" stroke-width="32" stroke-linejoin="round" d="M37 161 128 91 219 161"/>
+    <path fill="none" stroke="#f8fcff" stroke-width="22" stroke-linejoin="round" stroke-linecap="round" d="M38 152 128 83 218 152"/>
+    <circle cx="128" cy="181" r="67" fill="url(#halo)"/>
+    <rect x="96" y="148" width="64" height="65" rx="6" fill="#ffb331" stroke="#49283a" stroke-width="9"/>
+    <path fill="#fff49c" d="M104 156H152V199H104Z"/>
+    <path stroke="#9e4720" stroke-width="7" d="M128 148V211M96 178H160"/>
+    <path fill="#d4f1ff" d="M-5 187Q72 185 158 213L262 196V260H-5Z"/>
+    <path fill="#fff" d="M8 237Q170 180 260 201V258H8Z"/>
+    <path fill="#8cc8fc" d="M5 231Q108 263 250 214V259H5Z"/>
+    <rect x="6" y="6" width="244" height="244" rx="54" fill="none" stroke="#89c9ff" stroke-opacity=".48" stroke-width="4"/>
+  </g>
+</svg>

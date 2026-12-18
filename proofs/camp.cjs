@@ -23,7 +23,7 @@ const url = (file) =>
     await p.goto(url('index.html') + '?snow=350&auto=0');
     await wait();
     await p.locator('#u_music').check();
-    await p.locator('#campScene').click();
+    await p.locator('#u_scene').selectOption('1');
     await p.waitForTimeout(500);
     const bounds = await p.evaluate(() =>
       __app.world.tentBounds.map((b) => [b.min.x, b.max.x]),
@@ -59,7 +59,7 @@ const url = (file) =>
     const memory = [];
     for (let i = 0; i < 3; i++) {
       for (const scene of ['village', 'camp']) {
-        await p.locator('#' + scene + 'Scene').click();
+        await p.locator('#u_scene').selectOption(scene === 'camp' ? '1' : '0');
         await p.waitForTimeout(450);
         const state = await p.evaluate(() => {
           const a = __app;

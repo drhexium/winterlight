@@ -150,7 +150,7 @@ static partial class Winterlight {
             if(!Application.ExecutablePath.Equals(app,StringComparison.OrdinalIgnoreCase))File.Copy(Application.ExecutablePath,app,true);
             dynamic shell=Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
             dynamic shortcut=shell.CreateShortcut(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs),"Winterlight Settings.lnk"));
-            shortcut.TargetPath=app;shortcut.Arguments="--settings";shortcut.WorkingDirectory=tools;shortcut.Save();
+            shortcut.TargetPath=app;shortcut.IconLocation=app+",0";shortcut.Arguments="--settings";shortcut.WorkingDirectory=tools;shortcut.Save();
         }finally{
             if(!Running())Run(lively,"--showApp false");
         }

@@ -8,11 +8,11 @@ Two winter scenes in real time. Follow the skaters through the Alpine village or
 
 ## Switching scenes
 
-Open **Start → Winterlight Settings → Basic → Scene** and slide right to **Forest camp** or left to **Village**. In the browser, choose either scene under **Basic**. Use `index.html?scene=camp` to open the camp directly, or `index.html?scene=camp&campers=6&ui=0` for a clean preview. Press **H** for settings.
+Open **Start → Winterlight Settings → Basic → Scene** and slide right to **Forest camp** or left to **Village**. In the browser, use the **Scene** dropdown under **Basic**. Use `index.html?scene=camp` to open the camp directly, or `index.html?scene=camp&campers=6&ui=0` for a clean preview. Press **H** for settings.
 
 Each scene has its own starting camera and human population. Choose 0–9 campers or 0–48 villagers. Forest camp has its own controls for one optional dog and up to three squirrels. It has no cats. Try `index.html?scene=camp&campDog=0&squirrels=2`. Snowfall, soft focus, camera adjustments, quality, clock and music are shared. Use **Advanced → Reset camera** to see the intended framing if you previously changed zoom or pan. The forest camp includes three original expedition vehicles, dome tents, a canvas shelter, a camp kitchen and a fire with drifting smoke and sparks.
 
-[Watch the 12-second camp preview](https://github.com/drhexium/winterlight/releases/download/v2.4.1/camp.mp4)
+[Watch the 12-second camp preview](https://github.com/drhexium/winterlight/releases/download/v2.5.0/camp.mp4)
 
 [![Winterlight at night with a Christmas market, skating pond and illuminated tree](docs/preview.png)](https://drhexium.github.io/winterlight/)
 
@@ -34,6 +34,8 @@ Open **Start → Winterlight Settings**. Changes apply automatically. Close with
 
 - **Basic** has graphics quality, render style, slow sway, northern lights, population, snowfall and carols. New installations start with **1×** rendering and **Slow sway** enabled. Updates keep existing choices.
 - **Advanced** has frame limits, adaptive performance, battery saver, camera rotation, tilt, zoom, panning, sway speed, time, lighting, wind and shooting stars. **Reset camera** restores the manual camera sliders.
+- Under **Advanced → Time of day**, choose Night, Dawn, Day, Dusk or Live. Moving the clock slider selects a fixed time in six-minute increments. Live follows the system clock.
+- Scroll to **Advanced → Lighting and tone** for exposure, contrast, sun and moon intensity, ambient fill, shadow depth, windows and tents, lamps, light spill, bloom and sky haze. **Reset lighting** restores all ten defaults.
 
 Desktop mode has no mouse or keyboard controls. The installer leaves global input preferences in Lively unchanged.
 
@@ -87,6 +89,8 @@ Both hosts load wallpaper.html. The separate Start menu settings window requires
 ## Build and verification
 
 Run `node proofs/performance.cjs` to test preset switching, battery simulation, recovery, caps and playback controls. For benchmarking, run `node proofs/quality.cjs 3 2 1 0` with Chrome and playwright-core. To include a previous build, set `WINTERLIGHT_BASELINE` to its absolute wallpaper.html path and add `baseline` to the arguments. The script replaces the captures and measurement log. WebGL timer queries are enabled only in the test browser.
+
+The installer embeds `installer/Winterlight.ico`. Run `node installer/icon.cjs` with playwright-core and Chrome after editing the SVG. Run `node proofs/settings.cjs` to compare browser and wallpaper controls.
 
 After `npm ci`, run `.\installer\build.ps1` from PowerShell on x64 Windows with .NET Framework 4.8 to rebuild the browser bundle, ZIP and installer. Run `node proofs/desktop.cjs` with playwright-core and Chrome to check input isolation, rendering controls and character poses. See the [walk](proofs/shops.mp4) and [skating](proofs/glide.mp4) captures.
 

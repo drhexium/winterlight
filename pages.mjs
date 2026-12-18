@@ -26,7 +26,7 @@ const page = (await readFile('index.html', 'utf8'))
     <a href="${repo}" target="_blank" rel="noopener">GitHub</a>
   </nav>`)
   .replace('<script src="dist/bundle.js"></script>',`
-  <script src="bundle.js?v=2.4.1"></script>
+  <script src="bundle.js?v=2.5.0"></script>
   <script>
     const params=new URLSearchParams(location.search);
     if(params.get('ui')==='0')document.querySelector('nav').hidden=true;

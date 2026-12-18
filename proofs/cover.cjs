@@ -26,10 +26,10 @@ const url = (file) =>
     await p.locator('#u_dof').press('Home');
     await p.locator('#u_cover').press('End');
     assert.deepEqual(await values(), [0, 200]);
-    await p.locator('#campScene').click();
+    await p.locator('#u_scene').selectOption('1');
     assert.ok(await p.locator('#u_cover').isHidden());
     assert.ok(await p.locator('#u_dof').isVisible());
-    await p.locator('#villageScene').click();
+    await p.locator('#u_scene').selectOption('0');
     assert.ok(await p.locator('#u_cover').isVisible());
     assert.deepEqual(await values(), [0, 200]);
     await p.goto(url('wallpaper.html') + '?auto=0&dof=55&cover=150&snow=0');

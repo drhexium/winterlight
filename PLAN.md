@@ -85,3 +85,10 @@ The uncapped-by-preset 60 FPS modes reached about 32 FPS here. These are elapsed
 
 - Brightened the snow on village streets, roofs, trees, mountains and camp terrain before tone mapping. The adjustment fades through dawn and dusk and is zero at night. Smooth snow has its own material identifier so timber, stone and ice keep their exposure.
 - Compared midday frames at 960×540 with falling snow disabled. The village sample at (374,310) rose from RGB 188/192/201 to 223/226/232. The camp sample at (500,480) rose from 176/180/189 to 216/220/225. Checked the night view and verified Lively startup at 3440×1440 with saved preferences preserved.
+
+## 2.5.0 · Scene picker and settings
+
+- Replaced the second row of browser tabs with a labeled scene dropdown. Kept the Windows scene slider and Basic and Advanced tabs.
+- Matched the Windows controls with all 40 browser inputs and live time. Added seven lighting properties to both wallpaper manifests, matched slider increments, and tested the lighting reset and time presets. Checked fractional hours in Lively.
+- Embedded an original chalet and star icon at ten sizes in the setup and settings executable and assigned it to the Start shortcut.
+- Tested the browser control mapping, scene switches, snow cover and both property bridges. Verified the Windows installation, saved preferences and real Lively control changes. Wallpaper Engine was tested through its property interface only.

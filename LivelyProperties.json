@@ -149,7 +149,7 @@
     "text": "Hour of day",
     "min": 0,
     "max": 24,
-    "step": 0.5,
+    "step": 0.1,
     "value": 22
   },
   "realTime": {
@@ -167,7 +167,7 @@
     "text": "Warm HDR glow",
     "min": 0,
     "max": 200,
-    "step": 10,
+    "step": 1,
     "value": 82
   },
   "snowCover": {
@@ -246,5 +246,61 @@
     "max": 3,
     "value": 3,
     "step": 1
+  },
+  "exposure": {
+    "type": "slider",
+    "text": "Exposure",
+    "min": 30,
+    "max": 180,
+    "step": 2,
+    "value": 92
+  },
+  "contrast": {
+    "type": "slider",
+    "text": "Contrast",
+    "min": 50,
+    "max": 160,
+    "step": 2,
+    "value": 108
+  },
+  "keyLight": {
+    "type": "slider",
+    "text": "Sun / Moon",
+    "min": 0,
+    "max": 200,
+    "step": 1,
+    "value": 88
+  },
+  "ambLight": {
+    "type": "slider",
+    "text": "Ambient fill",
+    "min": 0,
+    "max": 200,
+    "step": 1,
+    "value": 82
+  },
+  "shadows": {
+    "type": "slider",
+    "text": "Shadow depth",
+    "min": 0,
+    "max": 150,
+    "step": 5,
+    "value": 105
+  },
+  "poolLight": {
+    "type": "slider",
+    "text": "Light spill",
+    "min": 0,
+    "max": 200,
+    "step": 5,
+    "value": 95
+  },
+  "skyLight": {
+    "type": "slider",
+    "text": "Sky & Haze",
+    "min": 20,
+    "max": 200,
+    "step": 1,
+    "value": 88
   }
 }

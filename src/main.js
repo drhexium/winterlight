@@ -895,14 +895,14 @@ const LIGHT_DEFAULTS = {
 const LIGHT_SLIDERS = [
   ['exposure', 'Exposure', 30, 180, 2],
   ['contrast', 'Contrast', 50, 160, 2],
-  ['keyLight', 'Sun / Moon', 0, 200, 5],
-  ['ambLight', 'Ambient Fill', 0, 200, 5],
+  ['keyLight', 'Sun / Moon', 0, 200, 1],
+  ['ambLight', 'Ambient Fill', 0, 200, 1],
   ['shadows', 'Shadow Depth', 0, 150, 5],
-  ['winLight', 'Windows / tents', 0, 200, 5],
-  ['lampLight', 'Lamps & bulbs', 0, 200, 5],
+  ['winLight', 'Windows / tents', 0, 200, 1],
+  ['lampLight', 'Lamps & bulbs', 0, 200, 1],
   ['poolLight', 'Light Spill', 0, 200, 5],
-  ['glow', 'Bloom Halo', 0, 200, 5],
-  ['skyLight', 'Sky & Haze', 20, 200, 5],
+  ['glow', 'Bloom Halo', 0, 200, 1],
+  ['skyLight', 'Sky & Haze', 20, 200, 1],
 ];
 
 function dofLabel() {
@@ -916,10 +916,12 @@ function buildUI() {
       <button class="chip" id="advancedTab" aria-controls="advanced" aria-pressed="false">Advanced</button>
     </div>
     <section id="basic">
-    <div class="switcher" role="group" aria-label="Scene">
-      <button class="chip" id="villageScene">Village</button>
-      <button class="chip" id="campScene">Forest camp</button>
-    </div>
+    <label class="row scene-picker">Scene
+      <select id="u_scene">
+        <option value="0">Village</option>
+        <option value="1">Forest camp</option>
+      </select>
+    </label>
     <div class="sec-title">Display</div>
     <label class="row">Quality<span class="slider-wrap"><input id="u_quality" type="range" min="0" max="3" step="1"><span class="val" id="v_quality" style="min-width:55px"></span></span></label>
     <label class="row">Render style<span class="slider-wrap"><input id="u_px" type="range" min="0" max="6" step="1"><span class="val" id="v_px"></span></span></label>
@@ -1032,8 +1034,7 @@ function buildUI() {
     </div>`;
 
   const $ = (id) => document.getElementById(id);
-  $('villageScene').onclick = () => chooseScene(0);
-  $('campScene').onclick = () => chooseScene(1);
+  $('u_scene').onchange = (e) => chooseScene(e.target.value);
   for (const key of ['campers', 'campDog', 'squirrels'])
     $('u_' + key).oninput = (e) => setCampCount(key, e.target.value);
   renderStyle(S.px);
@@ -1169,8 +1170,7 @@ function setCampCount(key, value) {
 function syncUI() {
   if (desktop) return;
   const byId = (id) => document.getElementById(id);
-  byId('villageScene').setAttribute('aria-pressed', String(!S.scene));
-  byId('campScene').setAttribute('aria-pressed', String(!!S.scene));
+  byId('u_scene').value = String(S.scene);
   byId('u_cover').closest('label').style.display = S.scene ? 'none' : 'flex';
   byId('lifeTitle').textContent = S.scene ? 'Camp life' : 'Village life';
   for (const key of ['people', 'cats', 'dogs'])
@@ -1252,8 +1252,10 @@ window.livelyPropertyListener = function (name, val) {
     return;
   }
 
-  if (name === 'windows' || name === 'lamps') {
-    S[name === 'windows' ? 'winLight' : 'lampLight'] = Number(val);
+  const lightKey = name === 'windows' ? 'winLight' : name === 'lamps' ? 'lampLight' : name;
+  const light = LIGHT_SLIDERS.find(([key]) => key === lightKey);
+  if (light) {
+    if (Number.isFinite(+val)) S[lightKey] = Math.min(light[3], Math.max(light[2], +val));
     return;
   }
   switch (name) {
@@ -1318,9 +1320,6 @@ window.livelyPropertyListener = function (name, val) {
     case 'batterySaver':
     case 'fps':
       performanceSetting(name, val);
-      break;
-    case 'glow':
-      S.glow = +val;
       break;
     case 'snowCover':
       S.snowCover = Math.min(200, Math.max(0, +val || 0));
