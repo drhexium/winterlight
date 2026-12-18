@@ -24,11 +24,11 @@ export const cm = (h, o) => M('c' + h, rampOf(h), o);
 const SNOW = ['#2d3d82', '#526ac2', '#88a1ea', '#c2d3fa', '#eaf1ff', '#ffffff'];
 
 function initMats() {
-  MA.snow = M('snow', SNOW, { noise: 0.04 });
+  MA.snow = M('snow', SNOW, { noise: 0.04, kind: 13 });
   MA.roofSnow = M('roofSnow', ['#2a397a', '#4e66bc', '#849de6', '#bfd1f8', '#e8f0ff', '#fdfeff'], { noise: 0.06, kind: 9 });
-  MA.snowrim = M('snowrim', ['#3c4e9a', '#6880d4', '#a4b9f4', '#dce7ff', '#fcfdff'], { noise: 0.04 });
-  MA.ground = M('ground', ['#233070', '#4256ad', '#6e85d8', '#a2b7f2', '#d6e2fc', '#f4f8ff'], { noise: 0.07 });
-  MA.drift = M('drift', ['#364892', '#6279cc', '#9cb2f0', '#d6e3ff', '#fafcff'], { noise: 0.05 });
+  MA.snowrim = M('snowrim', ['#3c4e9a', '#6880d4', '#a4b9f4', '#dce7ff', '#fcfdff'], { noise: 0.04, kind: 13 });
+  MA.ground = M('ground', ['#233070', '#4256ad', '#6e85d8', '#a2b7f2', '#d6e2fc', '#f4f8ff'], { noise: 0.07, kind: 13 });
+  MA.drift = M('drift', ['#364892', '#6279cc', '#9cb2f0', '#d6e3ff', '#fafcff'], { noise: 0.05, kind: 13 });
   MA.snowcover = M('snowcover', ['#233070', '#4256ad', '#6e85d8', '#a2b7f2', '#d6e2fc', '#f4f8ff'], { noise: 0.05, kind: 12 });
   MA.roof = M('roof', ['#1c244e', '#303d76', '#4a5ca0', '#6c80c6'], { noise: 0.08, kind: 10 });
   MA.slate = M('slate', ['#121a44', '#222e68', '#384a8e', '#556cb6'], { noise: 0.07, kind: 10 });

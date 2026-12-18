@@ -1,6 +1,6 @@
 {
   "name": "winterlight",
-  "version": "2.4.0",
+  "version": "2.4.1",
   "description": "Interactive real-time 3D pixel-art Christmas village live wallpaper built with Three.js",
   "private": true,
   "type": "module",

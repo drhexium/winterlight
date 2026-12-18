@@ -168,6 +168,8 @@ void main() {
   vec3 n = normalize(vN);
   vec3 V = normalize(uCamPos - vW);
   int mk = int(prm.w + 0.5);
+  bool snowSurface = mk == 13 || mk == 9 || mk == 12;
+  if (mk == 13) mk = 0; // Smooth snow keeps the original wrap and crystal highlights.
 
   // Footprints: tilt the snow normal into each print so it catches light like a hollow
   float print = 0.0;
@@ -274,7 +276,13 @@ void main() {
     lum += nSmooth * 0.50 + (snoise3(vW * 0.05) - 0.5) * prm.x * 0.45;
   }
 
+  // Snow reflects more daylight than the diffuse materials around it.
+  // Lift before tone mapping and keep blue skylight in sheltered areas.
+  float noon = uDay * uDay * (1.0 - max(uDawn, uDusk));
+  vec3 snowLight = vec3(1.0) + noon * mix(vec3(0.13, 0.19, 0.28),
+    vec3(0.66, 0.76, 0.96), smoothstep(0.28, 0.91, lum));
   vec3 col = sampleRamp(mi, lum);
+  if (snowSurface || mk == 5) col *= snowLight;
   col *= mix(vec3(1.0), vec3(0.74, 0.80, 0.93), print); // packed snow in a print is bluer
 
   // Warm porphyry vs cool blue-granite per-cobblestone hue variation + snowy frost in seams
@@ -289,7 +297,7 @@ void main() {
     vec3 snowSeam = mix(vec3(0.46, 0.56, 0.88), vec3(0.86, 0.91, 0.99), uDay);
     float dust = snoise3(vec3(vW.xy*0.046,5.1))*0.6+snoise3(vec3(vW.xy*0.14,1.0))*0.4;
     float cover=smoothstep(0.24,0.7,dust);
-    col=mix(col*stoneTint,snowSeam,0.22+0.65*cover+0.12*(1.0-seam));
+    col=mix(col*stoneTint,snowSeam*snowLight,0.22+0.65*cover+0.12*(1.0-seam));
   }
 
   // Per-pixel Alpine Granite Cliffs, Stratified Couloirs & Wind-Packed Snowfields (eliminates mesh triangle sawtooths!)
@@ -332,7 +340,7 @@ void main() {
     float load = 0.08 + smoothstep(22.0, 95.0, vW.z) * 0.07 + (vInstVar.y - 0.5) * 0.10;
     float lie = smoothstep(0.66, 0.80, n.z + clump * 0.62 + crumbs * 0.30 + load);
     vec3 snowCol = sampleRamp(uTreeSnow, lum + 0.17 + crumbs * 0.10);
-    col = mix(col, snowCol, lie * 0.94);
+    col = mix(col, snowCol * snowLight, lie * 0.94);
 
     float rim = pow(1.0 - max(dot(n, V), 0.0), 3.0) * max(0.0, n.z) * 0.12;
     col += mix(vec3(0.11, 0.18, 0.32), vec3(0.24, 0.30, 0.26), uDay) * rim * sh;

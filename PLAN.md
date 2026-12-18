@@ -80,3 +80,8 @@ The uncapped-by-preset 60 FPS modes reached about 32 FPS here. These are elapsed
 - Set soft focus to 40% on a direct 0–100% slider. The village snowpack starts at 100% and is independent of snowfall. Tested the browser, both host property interfaces and the Windows sliders. Ran proofs/cover.cjs, performance.cjs, desktop.cjs and camp.cjs. Repeated switches held at 866 geometries and 13 textures.
 - Measured six-second runs at 1080p on a Radeon RX 6600 with Auto scaling. Low-end and Economy reached 30 FPS, Balanced 59.9 and Ultra 59.5. Balanced at 1× averaged 60.1 FPS in a separate six-second run. These are short local measurements. No low-end hardware or one-hour run was tested.
 - Captured both scenes, including the village at native, 1080p, ultrawide and 4K. Verified the installer update on Lively at 3440×1440 and restored saved controls and the previous stopped state. Wallpaper Engine was tested through its property interface only.
+
+## 2.4.1 · Daylight snow
+
+- Brightened the snow on village streets, roofs, trees, mountains and camp terrain before tone mapping. The adjustment fades through dawn and dusk and is zero at night. Smooth snow has its own material identifier so timber, stone and ice keep their exposure.
+- Compared midday frames at 960×540 with falling snow disabled. The village sample at (374,310) rose from RGB 188/192/201 to 223/226/232. The camp sample at (500,480) rose from 176/180/189 to 216/220/225. Checked the night view and verified Lively startup at 3440×1440 with saved preferences preserved.
