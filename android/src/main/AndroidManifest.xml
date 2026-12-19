@@ -1,5 +1,4 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <uses-permission android:name="android.permission.SET_WALLPAPER"/>
     <uses-feature android:name="android.software.live_wallpaper" android:required="true"/>
     <application android:label="Winterlight" android:icon="@drawable/chalet"
         android:theme="@android:style/Theme.Material.NoActionBar" android:allowBackup="false" android:fullBackupContent="false" android:dataExtractionRules="@xml/no_backup"

@@ -1,14 +1,8 @@
 # Winterlight for Android
 
-[Download Winterlight.apk](https://github.com/drhexium/winterlight/releases/download/android-v1.2.0/Winterlight.apk) · [Release and checksum](https://github.com/drhexium/winterlight/releases/tag/android-v1.2.0)
+[Download Winterlight.apk](https://github.com/drhexium/winterlight/releases/download/android-v1.3.0/Winterlight.apk) · [Release and checksum](https://github.com/drhexium/winterlight/releases/tag/android-v1.3.0)
 
-Requires Android 9 or newer and a launcher with live wallpaper support. Install the APK, open Winterlight, choose Village or Forest camp and tap **Preview & set wallpaper**. Android asks where to apply the wallpaper. Lock screen support depends on the device. Open the app again to adjust the active wallpaper.
-
-## Lock screen
-
-Android's live wallpaper picker controls the available destinations. Some phones apply a live lock screen to both screens. On Android 14 and later Winterlight displays the reported destination when available.
-
-**Lock screen only · still image** opens a confirmation before applying the selected scene and time as a fixed portrait image. This uses the Set Wallpaper permission with the lock flag only. It leaves the existing home wallpaper in place, even if it is already Winterlight. To change the home screen separately, choose another home wallpaper in your launcher.
+Requires Android 9 or newer and a launcher with live wallpaper support. Install the APK, open Winterlight, choose Village or Forest camp and tap **Preview home wallpaper**. Choose **Home screen** in Android’s picker. Reopen Winterlight to adjust the active wallpaper.
 
 ## Home and Showcase
 
