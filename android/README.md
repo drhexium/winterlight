@@ -1,6 +1,6 @@
 # Winterlight for Android
 
-[Download Winterlight.apk](https://github.com/drhexium/winterlight/releases/download/android-v1.3.0/Winterlight.apk) · [Release and checksum](https://github.com/drhexium/winterlight/releases/tag/android-v1.3.0)
+[Download Winterlight.apk](https://github.com/drhexium/winterlight/releases/download/android-v1.3.1/Winterlight.apk) · [Release and checksum](https://github.com/drhexium/winterlight/releases/tag/android-v1.3.1)
 
 Requires Android 9 or newer and a launcher with live wallpaper support. Install the APK, open Winterlight, choose Village or Forest camp and tap **Preview home wallpaper**. Choose **Home screen** in Android’s picker. Reopen Winterlight to adjust the active wallpaper.
 

@@ -96,7 +96,7 @@ public final class WinterService extends WallpaperService {
             prefs.registerOnSharedPreferenceChangeListener(this);
             displays.registerDisplayListener(screen,main);
             IntentFilter f=new IntentFilter(Intent.ACTION_SCREEN_OFF);
-            f.addAction(Intent.ACTION_SCREEN_ON); f.addAction(Intent.ACTION_USER_PRESENT);
+            f.addAction(Intent.ACTION_SCREEN_ON);
             f.addAction(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED);
             if(Build.VERSION.SDK_INT>=33)registerReceiver(state,f,Context.RECEIVER_NOT_EXPORTED);
             else registerReceiver(state,f);
@@ -106,7 +106,6 @@ public final class WinterService extends WallpaperService {
         private boolean shouldShow(){
             if(isPreview())return false;
             return ShowcaseActivity.open || (lastPage && prefs.getBoolean("rightPage",true)
-                && !getSystemService(android.app.KeyguardManager.class).isKeyguardLocked()
                 && ShowcaseWidget.installed(WinterService.this));
         }
         private boolean sway(){
