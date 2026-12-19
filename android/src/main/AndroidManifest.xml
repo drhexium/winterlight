@@ -1,4 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.SET_WALLPAPER"/>
     <uses-feature android:name="android.software.live_wallpaper" android:required="true"/>
     <application android:label="Winterlight" android:icon="@drawable/chalet"
         android:theme="@android:style/Theme.Material.NoActionBar" android:allowBackup="false" android:fullBackupContent="false" android:dataExtractionRules="@xml/no_backup"
@@ -10,10 +11,11 @@
             </intent-filter>
         </activity>
         <activity android:name=".ShowcaseActivity" android:theme="@style/ShowcaseTheme"
-            android:exported="false" android:excludeFromRecents="true" android:noHistory="true"
+            android:exported="false" android:excludeFromRecents="true" android:noHistory="true" android:launchMode="singleTop"
             android:taskAffinity="io.github.drhexium.winterlight.showcase"/>
         <receiver android:name=".ShowcaseWidget" android:exported="false" android:label="@string/showcase">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <intent-filter><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/showcase_widget"/>
         </receiver>
         <service android:name=".WinterService" android:exported="true"

@@ -5,8 +5,15 @@
     <string name="sway">Slow camera sway</string>
     <string name="showcase">Winterlight Showcase</string>
     <string name="tone">%1$s   %2$d%%</string>
-    <string name="open">Open fullscreen Showcase</string>
+    <string name="open">Open fullscreen presentation</string>
     <string name="last">Showcase on the last page with widget</string>
     <string name="cinema">Slow cinematic sway in Showcase</string>
     <string name="reset">Reset both looks</string>
+    <string name="fullscreen">⛶  Fullscreen</string>
+    <string name="lock_only">Lock screen only · still image</string>
+    <string name="lock_confirm">Replace the lock screen with a still of this scene? Your home wallpaper stays unchanged. This image will not animate or update automatically.</string>
+    <string name="lock_apply">Set lock screen</string>
+    <string name="lock_ok">Lock screen image applied</string>
+    <string name="lock_failed">The phone could not set a separate lock screen image.</string>
+    <string name="destination">%1$s Some phones pair both screens for live wallpapers.</string>
 </resources>

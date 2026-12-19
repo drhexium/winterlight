@@ -122,7 +122,11 @@ public final class WinterService extends WallpaperService {
             if(!allowed()||art==null)return;
             if(showcase!=shouldShow()){
                 Log.i("Winterlight","Showcase "+!showcase);
-                start();
+                if (moving && ready && web!=null) {
+                    showcase=!showcase;
+                    applyLook();
+                    armRest();
+                } else start();
             }
         }
         @Override public void onOffsetsChanged(float x,float y,float step,float dy,int px,int py){
@@ -260,7 +264,7 @@ public final class WinterService extends WallpaperService {
             }
             if(web==null){
                 main.removeCallbacks(begin3D);
-                main.postDelayed(begin3D,750);
+                main.postDelayed(begin3D,showcase ? 0 : 750);
                 main.removeCallbacks(snowTick);snow();
             }
             else{

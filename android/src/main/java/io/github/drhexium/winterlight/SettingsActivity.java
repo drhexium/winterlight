@@ -10,7 +10,49 @@ import android.widget.*;
 import java.util.Arrays;
 
 public final class SettingsActivity extends Activity {
+    private TextView destination;
     private SharedPreferences prefs;
+
+    @Override protected void onResume(){
+        super.onResume();
+        updateDestination();
+    }
+
+    private void updateDestination(){
+        WallpaperManager wm=WallpaperManager.getInstance(this);
+        String where="Your phone chooses where the live wallpaper is applied.";
+        if(android.os.Build.VERSION.SDK_INT>=34){
+            WallpaperInfo home=wm.getWallpaperInfo(WallpaperManager.FLAG_SYSTEM);
+            WallpaperInfo lock=wm.getWallpaperInfo(WallpaperManager.FLAG_LOCK);
+            boolean onHome=home!=null && getPackageName().equals(home.getPackageName());
+            // Android can store a shared wallpaper only under FLAG_SYSTEM.
+            boolean onLock=lock!=null ? getPackageName().equals(lock.getPackageName())
+                : onHome && wm.getWallpaperId(WallpaperManager.FLAG_LOCK)<0;
+            if(onHome || onLock)where="Live on "+(onHome && onLock?"home and lock screens":onHome?"home screen":"lock screen")+".";
+        }
+        destination.setText(getString(R.string.destination,where));
+    }
+
+    private void lockStill(Button button){
+        int res=SceneView.artId(prefs.getBoolean("camp",false),false,prefs.getString("time","Night"));
+        button.setEnabled(false);
+        new Thread(()->{
+            boolean done=false;
+            try(java.io.InputStream input=getResources().openRawResource(res)){
+                WallpaperManager wm=WallpaperManager.getInstance(this);
+                done=wm.setStream(input,null,false,WallpaperManager.FLAG_LOCK)>0;
+            }catch(java.io.IOException | RuntimeException failure){
+                android.util.Log.w("Winterlight","Lock image unavailable",failure);
+            }
+            int message=done?R.string.lock_ok:R.string.lock_failed;
+            runOnUiThread(()->{
+                if(isDestroyed() || isFinishing())return;
+                button.setEnabled(true);
+                updateDestination();
+                Toast.makeText(this,message,Toast.LENGTH_LONG).show();
+            });
+        },"Winterlight lock image").start();
+    }
     private LinearLayout body;
     private ImageView hero;
     private final int gold=0xffffd383, ice=0xffedf5ff;
@@ -108,13 +150,20 @@ public final class SettingsActivity extends Activity {
             }
         });
         body.addView(apply,-1,dp(60));
+        destination=text("",14,ice,4);
+        Button lock=new Button(this);
+        lock.setAllCaps(false);lock.setText(R.string.lock_only);
+        lock.setOnClickListener(v->new AlertDialog.Builder(this).setTitle(R.string.lock_only)
+            .setMessage(R.string.lock_confirm).setNegativeButton(android.R.string.cancel,null)
+            .setPositiveButton(R.string.lock_apply,(dialog,which)->lockStill(lock)).show());
+        body.addView(lock,-1,dp(52));
         Button open=new Button(this);
         open.setText(R.string.open);open.setAllCaps(false);open.setTextColor(ice);
         open.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff24385b));
         open.setOnClickListener(v->{
             android.app.WallpaperInfo info=WallpaperManager.getInstance(this).getWallpaperInfo();
             if(info==null||!getPackageName().equals(info.getPackageName()))apply.performClick();
-            else startActivity(new Intent(this,ShowcaseActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            else startActivity(new Intent(this,ShowcaseActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION));
         });
         body.addView(open,-1,dp(52));
         text("Scene",18,gold,10);
@@ -134,7 +183,7 @@ public final class SettingsActivity extends Activity {
         sway.setOnCheckedChangeListener((v,on)->prefs.edit().putBoolean("sway",on).apply());
         body.addView(sway,-1,dp(48));
         text("Showcase",18,gold,10);
-        text("Drag the transparent Winterlight Showcase widget to a new rightmost page. Tap it to hide the dock and status bar. Tap again or swipe right to return.",14,ice,0);
+        text("Place the Winterlight Showcase widget on the last home page. Tap Fullscreen to hide the dock and status bar. Tap again or swipe right to return.",14,ice,0);
         toggle(R.string.last,"rightPage");
         toggle(R.string.cinema,"cinema");
         text("Motion & power",18,gold,10);

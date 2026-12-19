@@ -102,3 +102,7 @@ The uncapped-by-preset 60 FPS modes reached about 32 FPS here. These are elapsed
 ## Android 1.1.0 · Showcase
 
 Separated Home and Showcase color adjustments to keep icons legible without washing out the scene. The transparent widget keeps a dedicated launcher page available. Fullscreen displays the existing wallpaper surface to avoid a second renderer. Verified profile changes on page swipes and fullscreen on the emulator and OnePlus 13R. Checked Android lint and release signature.
+
+## Android 1.2.0 · Presentation and lock screen
+
+Added a visible Fullscreen control to the existing widget and removed the Showcase warmup delay. Three launches on OnePlus 13R took 89, 65 and 46 ms to first activity draw. The system launcher adds its own transition. Confirmed on Android 14 emulator that setting a still lock image preserved the home wallpaper ID and created a distinct lock ID. Fixed the shared wallpaper status after testing both assignments.
