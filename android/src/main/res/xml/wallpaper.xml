@@ -1,0 +1,3 @@
+<wallpaper xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/description" android:thumbnail="@drawable/village_22"
+    android:settingsActivity="io.github.drhexium.winterlight.SettingsActivity"/>

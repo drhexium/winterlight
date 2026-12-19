@@ -1,0 +1,38 @@
+plugins { id 'com.android.application' version '8.5.2' }
+
+android {
+    namespace 'io.github.drhexium.winterlight'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'io.github.drhexium.winterlight'
+        minSdk 28
+        targetSdk 34
+        versionCode 1
+        versionName '1.0.0'
+    }
+    signingConfigs {
+        if (System.getenv('WINTERLIGHT_KEYSTORE')) {
+            production {
+                storeFile file(System.getenv('WINTERLIGHT_KEYSTORE'))
+                storePassword System.getenv('WINTERLIGHT_PASSWORD')
+                keyAlias 'winterlight'
+                keyPassword System.getenv('WINTERLIGHT_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            if (signingConfigs.findByName('production')) signingConfig signingConfigs.production
+        }
+    }
+    sourceSets.main.assets.srcDir layout.buildDirectory.dir('wallpaper')
+}
+tasks.register('copyWallpaper', Copy) {
+    from('..') { include 'dist/bundle.js', 'THIRD-PARTY-NOTICES.txt' }
+    from('mobile.js')
+    from('../wallpaper.html') {
+        filter { line -> line.replace('dist/bundle.js','mobile.js') }
+    }
+    into layout.buildDirectory.dir('wallpaper')
+}
+preBuild.dependsOn copyWallpaper

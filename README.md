@@ -1,10 +1,16 @@
 # Winterlight
 
-Two winter scenes in real time. Follow the skaters through the Alpine village or join friends around a campfire among the firs. Both scenes run in a WebGL 2 browser and as Windows live wallpapers through Lively.
+Two winter scenes in real time. Follow the skaters through the Alpine village or join friends around a campfire among the firs. Both scenes run in a WebGL 2 browser and as Windows live wallpapers through Lively. Android has a standalone live wallpaper app.
 
-**[Explore Forest camp](https://drhexium.github.io/winterlight/?scene=camp)** · **[Explore the village](https://drhexium.github.io/winterlight/)** · **[Download for Windows](https://github.com/drhexium/winterlight/releases/latest)** · [Build instructions](#build-and-verification)
+**[Explore Forest camp](https://drhexium.github.io/winterlight/?scene=camp)** · **[Explore the village](https://drhexium.github.io/winterlight/)** · **[Download for Android](https://github.com/drhexium/winterlight/releases/download/android-v1.0.0/Winterlight.apk)** · **[Download for Windows](https://github.com/drhexium/winterlight/releases/latest)** · [Build instructions](#build-and-verification)
 
 [![Friends by the fire with three expedition vehicles beneath the moon](docs/camp.png)](https://drhexium.github.io/winterlight/?scene=camp)
+
+## Android live wallpaper
+
+Install the [signed Android APK](https://github.com/drhexium/winterlight/releases/download/android-v1.0.0/Winterlight.apk) on Android 9 or later with live wallpaper support. Open **Winterlight**, choose a scene, tap **Preview & set wallpaper** and confirm in Android’s picker. Reopen Winterlight to change settings.
+
+By default, the wallpaper animates for 20 seconds on return or touch. It stops drawing when hidden, idle or screen-off. Battery Saver uses a still image. For lighter motion choose **Snow only**. See [Android settings, privacy, testing and build instructions](android/README.md).
 
 ## Switching scenes
 

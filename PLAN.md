@@ -92,3 +92,8 @@ The uncapped-by-preset 60 FPS modes reached about 32 FPS here. These are elapsed
 - Matched the Windows controls with all 40 browser inputs and live time. Added seven lighting properties to both wallpaper manifests, matched slider increments, and tested the lighting reset and time presets. Checked fractional hours in Lively.
 - Embedded an original chalet and star icon at ten sizes in the setup and settings executable and assigned it to the Start shortcut.
 - Tested the browser control mapping, scene switches, snow cover and both property bridges. Verified the Windows installation, saved preferences and real Lively control changes. Wallpaper Engine was tested through its property interface only.
+
+## Android 1.0.0
+
+- Built an offline WallpaperService with native settings, mobile camera framing and the packaged Winterlight renderer. Added a lighter snow renderer and still mode. Power management uses wallpaper visibility, physical display state, interaction, Battery Saver and thermal status.
+- Verified release signing, manifest permissions, Android lint, install, Android picker and home-screen rendering on an Android 14 x86_64 emulator. Recorded counters and limitations in android/README.md. Windows v2.5.0 remains the desktop release.

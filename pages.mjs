@@ -4,7 +4,7 @@ const repo = 'https://github.com/drhexium/winterlight';
 const home = 'https://drhexium.github.io/winterlight/';
 const page = (await readFile('index.html', 'utf8'))
   .replace('<style>', `
-  <meta name="description" content="Explore an Alpine Christmas village or gather around a fire at a snowy forest camp. Play both scenes in 3D or download the Windows wallpaper.">
+  <meta name="description" content="Explore an Alpine Christmas village or gather around a fire at a snowy forest camp. Play both scenes in 3D or download the Android or Windows wallpaper.">
   <meta property="og:title" content="Winterlight · Alpine village and forest camp">
   <meta property="og:image" content="${home}preview.png">
   <meta property="og:url" content="${home}">
@@ -29,6 +29,11 @@ const page = (await readFile('index.html', 'utf8'))
   <script src="bundle.js?v=2.5.0"></script>
   <script>
     const params=new URLSearchParams(location.search);
+    if(/Android/i.test(navigator.userAgent)){
+      const link=document.querySelector('nav a');
+      link.textContent='↓ Android APK';
+      link.href='${repo}/releases/download/android-v1.0.0/Winterlight.apk';
+    }
     if(params.get('ui')==='0')document.querySelector('nav').hidden=true;
     if(window.__app){
       if(!params.has('panel'))window.__app.setPanelOpen(false);
