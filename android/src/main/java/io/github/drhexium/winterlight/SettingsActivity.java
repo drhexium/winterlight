@@ -45,6 +45,41 @@ public final class SettingsActivity extends Activity {
         body.addView(b,-1,dp(54));
     }
 
+    private void toggle(int title,String key){
+        CheckBox option=new CheckBox(this);
+        option.setText(title);option.setTextColor(ice);
+        option.setChecked(prefs.getBoolean(key,true));
+        option.setOnCheckedChangeListener((v,on)->prefs.edit().putBoolean(key,on).apply());
+        body.addView(option,-1,dp(48));
+    }
+
+    private void preview(boolean show){
+        hero.setColorFilter(new Look(prefs,show).filter);
+    }
+
+    private void tones(boolean show){
+        text(show?"Showcase colors":"Home screen colors",18,gold,16);
+        String[] names={"Brightness","Contrast","Saturation"};
+        for(int i=0;i<names.length;i++){
+            String key=(show?"show_":"home_")+Look.KEYS[i];
+            String name=names[i];
+            int value=prefs.getInt(key,show?Look.SHOW[i]:Look.HOME[i]);
+            TextView label=text(getString(R.string.tone,name,value),15,ice,0);
+            SeekBar slider=new SeekBar(this);
+            slider.setContentDescription(name);
+            slider.setMin(60);slider.setMax(i==0?130:150);slider.setProgress(value);
+            slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+                public void onProgressChanged(SeekBar s,int n,boolean user){
+                    label.setText(getString(R.string.tone,name,n));
+                    if(user){prefs.edit().putInt(key,n).apply();preview(show);}
+                }
+                public void onStartTrackingTouch(SeekBar s){}
+                public void onStopTrackingTouch(SeekBar s){}
+            });
+            body.addView(slider,-1,dp(40));
+        }
+    }
+
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
         prefs=getSharedPreferences("winter",MODE_PRIVATE);
@@ -59,7 +94,7 @@ public final class SettingsActivity extends Activity {
         text("Winterlight",29,ice,0);
         hero=new ImageView(this);
         hero.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        body.addView(hero,-1,dp(156));updateArt();
+        body.addView(hero,-1,dp(156));updateArt();preview(false);
         Button apply=new Button(this);
         apply.setText(R.string.apply);apply.setAllCaps(false);apply.setTextColor(0xff0d182e);
         apply.setBackgroundTintList(android.content.res.ColorStateList.valueOf(gold));
@@ -73,6 +108,15 @@ public final class SettingsActivity extends Activity {
             }
         });
         body.addView(apply,-1,dp(60));
+        Button open=new Button(this);
+        open.setText(R.string.open);open.setAllCaps(false);open.setTextColor(ice);
+        open.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff24385b));
+        open.setOnClickListener(v->{
+            android.app.WallpaperInfo info=WallpaperManager.getInstance(this).getWallpaperInfo();
+            if(info==null||!getPackageName().equals(info.getPackageName()))apply.performClick();
+            else startActivity(new Intent(this,ShowcaseActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        });
+        body.addView(open,-1,dp(52));
         text("Scene",18,gold,10);
         choice("View","camp","Village","Forest camp");
         choice("Light","time","Night","Local clock","Day","Dusk");
@@ -89,11 +133,24 @@ public final class SettingsActivity extends Activity {
         sway.setText(R.string.sway);sway.setTextColor(ice);sway.setChecked(prefs.getBoolean("sway",true));
         sway.setOnCheckedChangeListener((v,on)->prefs.edit().putBoolean("sway",on).apply());
         body.addView(sway,-1,dp(48));
+        text("Showcase",18,gold,10);
+        text("Drag the transparent Winterlight Showcase widget to a new rightmost page. Tap it to hide the dock and status bar. Tap again or swipe right to return.",14,ice,0);
+        toggle(R.string.last,"rightPage");
+        toggle(R.string.cinema,"cinema");
         text("Motion & power",18,gold,10);
         choice("Renderer","mode","Adaptive 3D","Snow only","Still");
         choice("3D frame limit","fps","30 FPS","15 FPS","60 FPS");
         choice("Rest after","rest","20 seconds","10 seconds","60 seconds","While visible");
         text("Motion resumes when the wallpaper comes into view or you touch the home screen. Choose While visible to keep moving until hidden. Battery Saver and high device temperatures switch to a still image.",14,ice,6);
         text("Snow only uses a lighter scene with moving flakes. It also runs automatically if 3D is unavailable. Changes save automatically.",14,0xffbbcee9,8);
+        tones(false);
+        tones(true);
+        Button reset=new Button(this);reset.setText(R.string.reset);reset.setAllCaps(false);
+        reset.setOnClickListener(v->{
+            SharedPreferences.Editor e=prefs.edit();
+            for(String key:Look.KEYS)e.remove("home_"+key).remove("show_"+key);
+            e.apply();recreate();
+        });
+        body.addView(reset,-1,dp(50));
     }
 }

@@ -3,4 +3,10 @@
     <string name="apply">Preview &amp; set wallpaper</string>
     <string name="snow">Snowfall   %1$d%%</string>
     <string name="sway">Slow camera sway</string>
+    <string name="showcase">Winterlight Showcase</string>
+    <string name="tone">%1$s   %2$d%%</string>
+    <string name="open">Open fullscreen Showcase</string>
+    <string name="last">Showcase on the last page with widget</string>
+    <string name="cinema">Slow cinematic sway in Showcase</string>
+    <string name="reset">Reset both looks</string>
 </resources>

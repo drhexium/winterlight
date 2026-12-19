@@ -13,6 +13,13 @@ import android.widget.FrameLayout;
 
 
 public final class WinterService extends WallpaperService {
+    private static WinterService current;
+    @Override public void onCreate(){super.onCreate();current=this;}
+    @Override public void onDestroy(){current=null;super.onDestroy();}
+    static void refresh(){
+        if(current!=null)for(WinterEngine engine:current.engines)engine.updateLook();
+    }
+
     // The preview and installed wallpaper can coexist. Each has its own lifecycle.
     private final java.util.Set<WinterEngine> engines = new java.util.HashSet<>();
     @Override public Engine onCreateEngine(){ return new WinterEngine(); }
@@ -85,7 +92,7 @@ public final class WinterService extends WallpaperService {
             engines.add(this);
             if(Build.VERSION.SDK_INT>=29)thermalMonitor(true);
             setTouchEventsEnabled(true);
-            setOffsetNotificationsEnabled(false);
+            setOffsetNotificationsEnabled(true);
             prefs.registerOnSharedPreferenceChangeListener(this);
             displays.registerDisplayListener(screen,main);
             IntentFilter f=new IntentFilter(Intent.ACTION_SCREEN_OFF);
@@ -93,6 +100,37 @@ public final class WinterService extends WallpaperService {
             f.addAction(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED);
             if(Build.VERSION.SDK_INT>=33)registerReceiver(state,f,Context.RECEIVER_NOT_EXPORTED);
             else registerReceiver(state,f);
+        }
+        private boolean lastPage,showcase;
+        private Look look;
+        private boolean shouldShow(){
+            if(isPreview())return false;
+            return ShowcaseActivity.open || (lastPage && prefs.getBoolean("rightPage",true)
+                && !getSystemService(android.app.KeyguardManager.class).isKeyguardLocked()
+                && ShowcaseWidget.installed(WinterService.this));
+        }
+        private boolean sway(){
+            return showcase ? prefs.getBoolean("cinema",true) : prefs.getBoolean("sway",true);
+        }
+        private void applyLook(){
+            look=new Look(prefs,showcase);
+            art.applyLook(look,sway());
+            if(web!=null && ready)web.evaluateJavascript("window.applyLook("+look.brightness+","+look.contrast+
+                ","+look.saturation+","+showcase+","+sway()+")",null);
+        }
+        private void updateLook(){
+            if(!allowed()||art==null)return;
+            if(showcase!=shouldShow()){
+                Log.i("Winterlight","Showcase "+!showcase);
+                start();
+            }
+        }
+        @Override public void onOffsetsChanged(float x,float y,float step,float dy,int px,int py){
+            boolean right=step>0 && step<=1 && x>=.999f;
+            if(lastPage==right)return;
+            Log.i("Winterlight","Right edge "+right);
+            lastPage=right;
+            updateLook();
         }
         @Override public void onSharedPreferenceChanged(SharedPreferences p,String key){
             if(closed)return;
@@ -126,8 +164,9 @@ public final class WinterService extends WallpaperService {
         }
 
         private void armRest(){
-            String delay=prefs.getString("rest","20 seconds");
             main.removeCallbacks(rest);
+            if(showcase)return;
+            String delay=prefs.getString("rest","20 seconds");
             if(delay.equals("While visible"))return;
             long until=SystemClock.uptimeMillis()+1000L*Integer.parseInt(delay.split(" ")[0]);
             main.postAtTime(rest,until);
@@ -181,6 +220,7 @@ public final class WinterService extends WallpaperService {
                     DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY|DisplayManager.VIRTUAL_DISPLAY_FLAG_PRESENTATION);
                 if(display==null)throw new IllegalStateException("Display unavailable");
                 window=new Presentation(WinterService.this,display.getDisplay());
+                if(Build.VERSION.SDK_INT>=30)window.getWindow().setDecorFitsSystemWindows(false);
                 window.getWindow().addFlags(WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED|
                     WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE);
                 stack=new FrameLayout(window.getContext());
@@ -206,6 +246,8 @@ public final class WinterService extends WallpaperService {
             if(!allowed())return;
             attach();
             art.configure(prefs,w>h);
+            showcase=shouldShow();
+            applyLook();
             String mode=prefs.getString("mode","Adaptive 3D");
             if(hot||power.isPowerSaveMode()||mode.equals("Still")){
                 settle();dropWeb();paintDirect();return;
@@ -242,7 +284,7 @@ public final class WinterService extends WallpaperService {
         private void snow(){
             if(!moving||!allowed())return;
             art.advance();paintDirect();
-            if(prefs.getInt("snow",150)>0||prefs.getBoolean("sway",true))main.postDelayed(snowTick,67);
+            if(prefs.getInt("snow",150)>0||sway())main.postDelayed(snowTick,67);
         }
 
         // The only permitted documents are bundled assets. No INTERNET permission,
@@ -265,6 +307,7 @@ public final class WinterService extends WallpaperService {
                             main.removeCallbacks(snowTick);
                             ready=true;
                             if(!moving||!allowed()){settle();return;}
+                            applyLook();
                             page.animate().alpha(1f).setDuration(320).start();
                             Log.i("Winterlight","3D ready");
                         });

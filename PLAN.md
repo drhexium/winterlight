@@ -97,3 +97,8 @@ The uncapped-by-preset 60 FPS modes reached about 32 FPS here. These are elapsed
 
 - Built an offline WallpaperService with native settings, mobile camera framing and the packaged Winterlight renderer. Added a lighter snow renderer and still mode. Power management uses wallpaper visibility, physical display state, interaction, Battery Saver and thermal status.
 - Verified release signing, manifest permissions, Android lint, install, Android picker and home-screen rendering on an Android 14 x86_64 emulator. Recorded counters and limitations in android/README.md. Windows v2.5.0 remains the desktop release.
+
+
+## Android 1.1.0 · Showcase
+
+Separated Home and Showcase color adjustments to keep icons legible without washing out the scene. The transparent widget keeps a dedicated launcher page available. Fullscreen displays the existing wallpaper surface to avoid a second renderer. Verified profile changes on page swipes and fullscreen on the emulator and OnePlus 13R. Checked Android lint and release signature.

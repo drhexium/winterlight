@@ -1,14 +1,27 @@
 # Winterlight for Android
 
-[Download Winterlight.apk](https://github.com/drhexium/winterlight/releases/download/android-v1.0.0/Winterlight.apk) · [Release and checksum](https://github.com/drhexium/winterlight/releases/tag/android-v1.0.0)
+[Download Winterlight.apk](https://github.com/drhexium/winterlight/releases/download/android-v1.1.0/Winterlight.apk) · [Release and checksum](https://github.com/drhexium/winterlight/releases/tag/android-v1.1.0)
 
 Requires Android 9 or newer and a launcher with live wallpaper support. Install the APK, open Winterlight, choose Village or Forest camp and tap **Preview & set wallpaper**. Android asks where to apply the wallpaper. Lock screen support depends on the device. Open the app again to adjust the active wallpaper.
+
+## Home and Showcase
+
+Long-press an empty space on the home screen, choose **Widgets** and drag **Winterlight Showcase** to a new page at the far right. The transparent widget keeps that page available. Tap inside it to hide the dock, search bar and system bars. Tap again or swipe right to return.
+
+On launchers that report page positions, Winterlight switches profiles automatically on the last page while the widget is installed and automatic switching is enabled. If you add more pages, move the widget to the last one. On other launchers, tap the widget or open fullscreen from Winterlight settings.
+
+| Profile | Brightness | Contrast | Saturation |
+| --- | ---: | ---: | ---: |
+| Home | 90% | 110% | 100% |
+| Showcase | 100% | 120% | 110% |
+
+These defaults are independently adjustable. Home shades the upper and lower edges to help icons stand out. Showcase removes that shading and keeps motion going while visible, subject to Still mode, battery and thermal limits. Fullscreen uses the active system wallpaper.
 
 ## Motion and power
 
 - **Adaptive 3D** uses a private virtual display and an offline WebView. A snow scene appears first. After 750 ms of visibility, the 3D scene begins loading. A capable WebGL 2 renderer with floating-point color support is required for 3D. Android System WebView should be up to date. The app falls back to animated snow if 3D cannot start.
 - **Snow only** animates snow and optional camera sway over artwork rendered from Winterlight. It runs at up to 15 FPS. **Still** disables continuous animation. The lightweight views have day, dusk and night images. Local clock chooses one on activation. Full 3D updates sunlight continuously while playing.
-- **Rest after** freezes the frame after 10, 20 or 60 seconds. The default is 20. Choose **While visible** for continuous playback on the visible home screen. A new visibility event, wake or home-screen touch reported by the launcher restarts motion. The 3D frame limit is 15, 30 (default) or 60 FPS. Thermal and adaptive limits can reduce it.
+- On regular home pages, **Rest after** freezes the frame after 10, 20 or 60 seconds. The default is 20. Choose **While visible** for continuous playback on the visible home screen. A new visibility event, wake or home-screen touch reported by the launcher restarts motion. The 3D frame limit is 15, 30 (default) or 60 FPS. Thermal and adaptive limits can reduce it.
 - Android visibility, interactive state and physical display state gate playback. Hiding cancels animation, pauses WebView and detaches the display surface. A paused scene can remain in memory for quick resume. Android can reclaim it under memory pressure. Battery Saver and severe thermal pressure (Android 10+) switch to still artwork.
 - An app or launcher that leaves the wallpaper visible, including a transparent overlay, can keep it playing until the inactivity timeout. Some launchers do not forward touches. No camera, microphone, usage access, wake locks, network, analytics or background polling. The web renderer only receives bundled content. The mobile app is silent.
 

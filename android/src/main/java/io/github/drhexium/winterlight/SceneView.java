@@ -17,6 +17,18 @@ final class SceneView extends View {
     private int resource, count;
     private long elapsed, last;
     private boolean drifting;
+    private Look look;
+    private final Paint shading = new Paint();
+
+    void applyLook(Look next,boolean sway) {
+        look=next;
+        drifting=sway;
+        invalidate();
+    }
+
+    @Override protected void onSizeChanged(int w,int h,int oldW,int oldH){
+        if(h>0)shading.setShader(Look.shade(h));
+    }
 
     SceneView(Context context) {
         super(context);
@@ -63,12 +75,14 @@ final class SceneView extends View {
         float t = elapsed * .001f;
         float scale = Math.max((float) w/art.getWidth(), (float) h/art.getHeight()) * (drifting ? 1.035f : 1);
         int cw = (int)(w/scale), ch = (int)(h/scale);
-        int x = (int)((art.getWidth()-cw)*(.5 + (drifting ? .33*Math.sin(t*.096) : 0)));
+        int x = (int)((art.getWidth()-cw)*(.5 + (drifting ? .33*Math.sin(t*(look!=null&&look.showcase?.053:.096)) : 0)));
         int y = (art.getHeight()-ch)/2;
         crop.set(x,y,x+cw,y+ch);
         target.set(0,0,w,h);
         paint.setAlpha(255);
+        if(look!=null)paint.setColorFilter(look.filter);
         c.drawBitmap(art,crop,target,paint);
+        paint.setColorFilter(null);
         paint.setColor(Color.WHITE);
         paint.setAntiAlias(true);
         for (int i=0; i<count*3; i+=3) {
@@ -78,5 +92,6 @@ final class SceneView extends View {
             paint.setAlpha((int)(76+147*depth));
             c.drawCircle(fx*(w+12)-6,fy*(h+12)-6,Math.max(1,Math.min(w,h)*(.0013f+.0037f*depth*depth)),paint);
         }
+        if(look!=null&&!look.showcase)c.drawRect(target,shading);
     }
 }
