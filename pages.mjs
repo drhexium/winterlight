@@ -33,7 +33,7 @@ const page = (await readFile('index.html', 'utf8'))
     if(/Android/i.test(navigator.userAgent)){
       const link=document.querySelector('nav a');
       link.textContent='↓ Android APK';
-      link.href='${repo}/releases/download/android-v1.4.0/Winterlight.apk';
+      link.href='${repo}/releases/download/android-v1.4.1/Winterlight.apk';
     }
     if(params.get('ui')==='0')document.querySelector('nav').hidden=true;
     if(window.__app){

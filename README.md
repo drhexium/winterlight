@@ -2,13 +2,13 @@
 
 Three winter scenes in real time. Follow the skaters through the Alpine village, join friends around a campfire among the firs or settle into an armchair by the hearth on Christmas Eve. All three run in a WebGL 2 browser and as Windows live wallpapers through Lively. Android has a standalone live wallpaper app with all three.
 
-**[Explore Forest camp](https://drhexium.github.io/winterlight/?scene=camp)** · **[Explore the village](https://drhexium.github.io/winterlight/)** · **[Sit by the fire](https://drhexium.github.io/winterlight/?scene=fireside)** · **[Download for Android](https://github.com/drhexium/winterlight/releases/download/android-v1.4.0/Winterlight.apk)** · **[Download for Windows](https://github.com/drhexium/winterlight/releases/latest)** · [Build instructions](#build-and-verification)
+**[Explore Forest camp](https://drhexium.github.io/winterlight/?scene=camp)** · **[Explore the village](https://drhexium.github.io/winterlight/)** · **[Sit by the fire](https://drhexium.github.io/winterlight/?scene=fireside)** · **[Download for Android](https://github.com/drhexium/winterlight/releases/download/android-v1.4.1/Winterlight.apk)** · **[Download for Windows](https://github.com/drhexium/winterlight/releases/latest)** · [Build instructions](#build-and-verification)
 
 [![Friends by the fire with three expedition vehicles beneath the moon](docs/camp.png)](https://drhexium.github.io/winterlight/?scene=camp)
 
 ## Android live wallpaper
 
-Install the [signed Android APK](https://github.com/drhexium/winterlight/releases/download/android-v1.4.0/Winterlight.apk) on Android 9 or later with live wallpaper support. Open **Winterlight**, choose a scene, tap **Preview home wallpaper** and choose **Home screen** in Android’s picker. Reopen Winterlight to change settings.
+Install the [signed Android APK](https://github.com/drhexium/winterlight/releases/download/android-v1.4.1/Winterlight.apk) on Android 9 or later with live wallpaper support. Open **Winterlight**, choose a scene, tap **Preview home wallpaper** and choose **Home screen** in Android’s picker. Reopen Winterlight to change settings.
 
 For a clear view, put the **Winterlight Showcase** widget on a new far-right home page. Tap **Fullscreen** to hide the dock and system bars. Tap again or swipe right to return. You can adjust brightness, contrast and saturation separately for Home and Showcase.
 
