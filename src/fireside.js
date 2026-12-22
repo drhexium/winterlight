@@ -9,7 +9,7 @@ import LIGHTS from './fireside-light.bin';
 
 const { sin, cos, PI, max, min, abs, hypot, sqrt, round, floor } = Math;
 const ZOOM_OUT = 1.9; // the whole room, from behind the sofa
-export const roomView = { yaw: 0, elev: 0, zoom: 1, panX: 0, panY: 0 };
+export const roomView = { yaw: 0, elev: 0, zoom: 1 / 0.6, panX: 0, panY: 0 }; // opens stepped back: the hearth at 60% size
 const clamp = (v, a, b) => max(a, min(b, v));
 const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const LEVEL = [
@@ -226,7 +226,7 @@ export function createRoom(renderer, onReady) {
     S.yawU = clamp(S.yawU, -0.52, 0.42); S.elevU = clamp(S.elevU, -0.09, 0.3);
     const rad = PI / 180, spd = S.autoSpeed / 100, asp = cam.aspect, tall = smooth(1.25, 0.6, asp), out = mix(ZOOM_OUT, 1.68, tall); S.zoom = clamp(S.zoom, 0.42, out);
     const yaw = clamp(S.yawU + S.rotation * rad, -0.56, 0.46) + amp * 0.045 * sin(t * 0.075 * spd), el = clamp(0.072 + S.elevU + S.tilt * rad, -0.06, 0.46) + amp * 0.008 * sin(t * 0.055 * spd + 1);
-    const z = clamp((S.zoom * 100) / S.magnification, 0.36, out), dist = 4.45 * z;
+    const m = S.magnification / 100, z = clamp(S.zoom * m ** (m > 1 ? -1.56 : -0.19), 0.36, out), dist = 4.45 * z;
     // wide screens see the whole hearth; tall ones keep the window's edge and the fire
     const need = max(mix(5.95, 2.8, tall), min(8, 3.2 * asp) * (1 - tall)), fovH = 2 * Math.atan(need / 2 / 4.75), fov = clamp((2 * Math.atan(Math.tan(fovH / 2) / asp)) / rad, 24, 64); cam.fov = fov;
     const near = smooth(1, 0.5, z), far = smooth(1, ZOOM_OUT, z), tx = mix(mix(0.0, -0.1, tall), PLAN.fire.x, near * 0.8) + S.horizontal * 0.006, ty = mix(mix(mix(1.1, 1.3, tall), 0.95, near), 1.4, far) + S.vertical * 0.005;
@@ -349,13 +349,14 @@ function outside(scene, material, U) {
   const bulb = (c, r) => { const s = new THREE.IcosahedronGeometry(r, 1), a = s.attributes.position.array; for (let i = 0; i < a.length; i += 9) quadAt([0, 3, 6].map((e) => [a[i + e] + c[0], a[i + e + 1] + c[1], a[i + e + 2] + c[2]]), 9); };
   const ty = lie(-3.0, -4.6); for (let i = 0; i < 46; i++) { const t = i / 46, r = 0.5 * (1 - t) ** 0.9 + 0.03, a = i * 0.83; bulb([-3.0 + cos(a) * r, ty + 0.2 + t * 1.45, -4.6 + sin(a) * r], 0.016); }
   bulb([-3.0, ty + 1.76, -4.6], 0.028);
-  // a cabin across the clearing
-  const cx = -6.2, cz = -19.5, cy = lie(cx, cz) - 0.1, w = 1.7, d = 1.4, h = 1.5, r = 1.25;
+  // a cabin across the clearing, small enough that its roof shows below the top of the window
+  const first = p.length, small = 0.45, cx = -3.4, cz = -11.5, cy = lie(cx, cz) - 0.1, w = 1.7, d = 1.4, h = 1.5, r = 1.25;
   quadAt([[cx - w, cy, cz + d], [cx + w, cy, cz + d], [cx + w, cy + h, cz + d], [cx - w, cy + h, cz + d]], 3); quadAt([[cx + w, cy, cz + d], [cx + w, cy, cz - d], [cx + w, cy + h, cz - d], [cx + w, cy + h, cz + d]], 3);
-  quadAt([[cx + w, cy + h, cz + d], [cx + w, cy + h, cz - d], [cx + w, cy + h + r, cz]], 3); const o = 0.25; quadAt([[cx - w - o, cy + h - 0.12, cz + d + o], [cx + w + o, cy + h - 0.12, cz + d + o], [cx + w + o, cy + h + r + 0.14, cz], [cx - w - o, cy + h + r + 0.14, cz]], 2, 1.2); quadAt([[cx - w - o, cy + h - 0.3, cz + d + o], [cx + w + o, cy + h - 0.3, cz + d + o], [cx + w + o, cy + h - 0.12, cz + d + o], [cx - w - o, cy + h - 0.12, cz + d + o]], 2, 1);
+  quadAt([[cx + w, cy + h, cz + d], [cx + w, cy + h, cz - d], [cx + w, cy + h + r, cz]], 3); const o = 0.25; quadAt([[cx - w - o, cy + h - 0.12, cz + d + o], [cx + w + o, cy + h - 0.12, cz + d + o], [cx + w + o, cy + h + r + 0.14, cz], [cx - w - o, cy + h + r + 0.14, cz]], 2, 2.2); quadAt([[cx - w - o, cy + h - 0.3, cz + d + o], [cx + w + o, cy + h - 0.3, cz + d + o], [cx + w + o, cy + h - 0.12, cz + d + o], [cx - w - o, cy + h - 0.12, cz + d + o]], 2, 1);
   const flat = (a, b, e, t, m, z) => quadAt([[cx + a, cy + b, cz + d + z], [cx + a + e, cy + b, cz + d + z], [cx + a + e, cy + b + t, cz + d + z], [cx + a, cy + b + t, cz + d + z]], m);
   flat(0, 0.05, 0.42, 1.05, 3, 0.02);
   for (const a of [-1.15, 0.75]) { flat(a - 0.05, 0.5, 0.6, 0.65, 1, 0.02); for (let k = 0; k < 6; k++) flat(a + (k % 2) * 0.265, 0.55 + floor(k / 2) * 0.19, 0.235, 0.165, 9, 0.04); }
+  for (let i = first; i < p.length; i += 3) { p[i] = cx + (p[i] - cx) * small; p[i + 1] = cy + (p[i + 1] - cy) * small; p[i + 2] = cz + (p[i + 2] - cz) * small; }
   // snow banked against the panes and on the sill outside
   const W = PLAN.window, ww = W.x1 - W.x0, sill = (x0, x1, y, hh, z0, z1, seed) => { const N = 26, k = p.length / 3, prof = [[z0, 0], [z0, 0.75], [mix(z0, z1, 0.35), 1], [mix(z0, z1, 0.8), 0.7], [z1, 0]]; for (let j = 0; j < 5; j++) for (let i = 0; i <= N; i++) { const u = i / N, c = 0.5 + 0.6 * (abs(u * 2 - 1) ** 2.2) + 0.55 * noise(u * 5 + seed, 1, seed); p.push(mix(x0, x1, u), y + hh * max(0.05, c) * prof[j][1], prof[j][0]); n.push(0, j ? 0.9 : 0.4, j ? 0.2 : 0.9); mt.push(2); sh.push(1.1); } for (let j = 0; j < 4; j++) for (let i = 0; i < N; i++) { const a = k + j * (N + 1) + i; x.push(a, a + 1, a + N + 1, a + 1, a + N + 2, a + N + 1); } };
   sill(W.x0, W.x1, W.y0 + 0.055, 0.075, -0.082, -0.3, 3);

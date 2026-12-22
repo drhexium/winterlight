@@ -346,7 +346,7 @@ public final class WinterService extends WallpaperService {
                 int scene=SceneView.scene(prefs);
                 String time=prefs.getString("time","Night");
                 String fps=prefs.getString("fps","30 FPS").split(" ")[0];
-                String camera=w<h?new String[]{"&zoom=.67&panx=31&pany=3&yaw=.05&elev=-.03","&zoom=.365&panx=14&pany=-5&yaw=0&elev=-.065","&zoom=1"}[scene]:"";
+                String camera=w<h?new String[]{"&zoom=.67&panx=31&pany=3&yaw=.05&elev=-.03","&zoom=.365&panx=14&pany=-5&yaw=0&elev=-.065","&zoom=1.667"}[scene]:"";
                 int scale=Math.min(6,Math.max(1,(int)Math.ceil(Math.max(w,h)/1100.0)));
                 watch();
                 page.loadUrl("https://winterlight.invalid/wallpaper.html?mobile=1&px="+scale+"&quality="+(fps.equals("60")?2:1)
