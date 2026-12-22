@@ -125,4 +125,5 @@ Show the installed version in the settings header so users can verify an update.
 
 - Added the Fireside view and current artwork for all scenes.
 - Loading time no longer counts toward Rest after, whose default is now While visible. A failed 3D start is tried again on later visits and after a settings change. Before, slow phones could stay on still artwork.
-- Ran the packaged page in desktop Chrome at phone size: all three scenes became ready, moved, paused and resumed. Built with lint. Not yet run on a phone or emulator.
+- Ran the packaged page in desktop Chrome at phone size: all three scenes became ready, moved, paused and resumed. Built with lint and signed with the same key as 1.3.1. Not run on a phone or emulator before release.
+- Fireside opens at 100% zoom in portrait, like the browser and Windows.

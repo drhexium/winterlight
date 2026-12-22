@@ -1,6 +1,6 @@
 # Winterlight for Android
 
-[Download Winterlight.apk](https://github.com/drhexium/winterlight/releases/download/android-v1.3.1/Winterlight.apk) · [Release and checksum](https://github.com/drhexium/winterlight/releases/tag/android-v1.3.1)
+[Download Winterlight.apk](https://github.com/drhexium/winterlight/releases/download/android-v1.4.0/Winterlight.apk) · [Release and checksum](https://github.com/drhexium/winterlight/releases/tag/android-v1.4.0)
 
 Requires Android 9 or newer and a launcher with live wallpaper support. Install the APK, open Winterlight, choose Village, Forest camp or Fireside and tap **Preview home wallpaper**. Choose **Home screen** in Android’s picker. Reopen Winterlight to adjust the active wallpaper.
 
@@ -26,6 +26,8 @@ These defaults are independently adjustable. Home shades the upper and lower edg
 - An app or launcher that leaves the wallpaper visible, including a transparent overlay, can keep it playing until the inactivity timeout. Some launchers do not forward touches. No camera, microphone, usage access, wake locks, network, analytics or background polling. The web renderer only receives bundled content. The mobile app is silent.
 
 ## Verification
+
+1.4.0 has not been run on a phone or emulator before release. Its signature matches 1.3.1, lint passes and its packaged page ran in desktop Chrome at phone size: all three scenes moved, paused and resumed.
 
 For 1.3.1, the signed release was installed and selected through Android's live wallpaper picker on an Android 14 x86_64 emulator at 720×1560. The installed village resumed drawing after a tap and after returning from Android Settings. After the 20-second timeout, the app's Android gfxinfo frame count held at 1368 across a four-second check and stayed unchanged over a further six-second check behind Settings. In the hidden sample the app process accumulated zero CPU ticks and its WebView renderer accumulated two. A development build also held its frame count steady during screen-off and Battery Saver checks and rendered the 3D camp. These samples measure frame submissions and process time. Physical-device battery drain and GPU power were not measured.
 
