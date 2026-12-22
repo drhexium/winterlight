@@ -119,12 +119,13 @@ export class B {
     for(let i=0;i<count;i++)this.indices.push(base+(g.index?g.index.getX(i):i));
     const pa = g.attributes.position;
     const na = g.attributes.normal;
+    const sh = g.attributes.shade; // foliage depth travels in the fraction of the id
     const c = pa.count;
     for (let k = 0; k < c; k++) {
       this.p.push(pa.getX(k), pa.getY(k), pa.getZ(k));
       this.n.push(na.getX(k), na.getY(k), na.getZ(k));
       this.m.push(mat);
-      this.i.push(rawId);
+      this.i.push(sh ? rawId + 0.02 + Math.min(1, Math.max(0, sh.getX(k))) * 0.45 : rawId);
     }
     geo.dispose?.();
   }
@@ -222,24 +223,6 @@ export function conebt(p0, p1, r0, r1, seg = 8) {
   if (dir.z < -0.9999) q.setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI);
   else q.setFromUnitVectors(_upZ, dir);
   g.applyMatrix4(new THREE.Matrix4().compose(a.add(b).multiplyScalar(0.5), q, new THREE.Vector3(1, 1, 1)));
-  strip(g);
-  return g;
-}
-
-// Flat, pointed fir bough: root -> widest at 55% -> tip, with a raised spine
-export function blade(root, tip, width) {
-  const d = [tip[0] - root[0], tip[1] - root[1]], l = Math.hypot(d[0], d[1]) || 1;
-  const s = [-d[1] / l, d[0] / l], o = [d[0] / l, d[1] / l];
-  const m = [root[0] + (tip[0] - root[0]) * 0.6, root[1] + (tip[1] - root[1]) * 0.6, root[2] + (tip[2] - root[2]) * 0.55];
-  const L = [m[0] + s[0] * width, m[1] + s[1] * width, m[2] - width * 0.5];
-  const R = [m[0] - s[0] * width, m[1] - s[1] * width, m[2] - width * 0.5];
-  const unit = (x, y, z) => { const n = Math.hypot(x, y, z) || 1; return [x / n, y / n, z / n]; };
-  const points = [root, L, tip, root, tip, R];
-  const top = unit(o[0] * 0.3, o[1] * 0.3, 1);
-  const normals = [top, unit(s[0], s[1], 0.6), top, top, top, unit(-s[0], -s[1], 0.6)];
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(points.flat(), 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(normals.flat(), 3));
   strip(g);
   return g;
 }

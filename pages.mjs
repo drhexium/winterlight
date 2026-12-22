@@ -1,22 +1,23 @@
-import { readFile, mkdir, writeFile, copyFile } from 'node:fs/promises';
+import { readFile, mkdir, writeFile, copyFile, cp } from 'node:fs/promises';
 
 const repo = 'https://github.com/drhexium/winterlight';
 const home = 'https://drhexium.github.io/winterlight/';
 const page = (await readFile('index.html', 'utf8'))
   .replace('<style>', `
-  <meta name="description" content="Explore an Alpine Christmas village or gather around a fire at a snowy forest camp. Play both scenes in 3D or download the Android or Windows wallpaper.">
-  <meta property="og:title" content="Winterlight · Alpine village and forest camp">
+  <meta name="description" content="Explore an Alpine Christmas village, gather around a fire at a snowy forest camp or settle in by the hearth on Christmas Eve. Play every scene in 3D or download the Android or Windows wallpaper.">
+  <meta property="og:title" content="Winterlight · Alpine village, forest camp and fireside">
   <meta property="og:image" content="${home}preview.png">
   <meta property="og:url" content="${home}">
   <link rel="icon" href="icon.png">
   <style>
-    nav {position:fixed;left:14px;top:14px;display:flex;align-items:center;gap:12px;
-      border-radius:24px;padding:7px 14px;background:#09112ace;border:1px solid #ffffff35;
-      backdrop-filter:blur(10px);font-size:13px;font-weight:600;z-index:5}
-    nav a {color:#ffd978;text-decoration:none}
-    nav a:last-child {color:#e6efff;border-left:1px solid #ffffff35;padding-left:12px}
+    nav {position:fixed;left:30px;top:24px;display:flex;align-items:center;gap:12px;z-index:5;
+      border-radius:999px;padding:9px 18px;background:#fbf1dc;border:2px solid #3a2318;
+      box-shadow:inset 0 0 0 2px #fbf1dc,inset 0 0 0 3px #b3843a,0 6px 16px rgba(14,6,24,.5);
+      font-size:14px;font-weight:800}
+    nav a {color:#8f2133;text-decoration:none}
+    nav a:last-child {color:#245441;border-left:1px solid #b3843a;padding-left:12px}
     nav a:hover, nav a:focus-visible {text-decoration:underline}
-    @media(max-width:510px){nav a:last-child{display:none}nav{font-size:12px}}
+    @media(max-width:510px){nav a:last-child{display:none}nav{font-size:13px;left:20px}}
     #fallback{display:block;width:100vw;height:100vh;object-fit:cover}
     #fallback[hidden],nav[hidden]{display:none}
   `)
@@ -26,7 +27,7 @@ const page = (await readFile('index.html', 'utf8'))
     <a href="${repo}" target="_blank" rel="noopener">GitHub</a>
   </nav>`)
   .replace('<script src="dist/bundle.js"></script>',`
-  <script src="bundle.js?v=2.5.0"></script>
+  <script src="bundle.js?v=3.0.0"></script>
   <script>
     const params=new URLSearchParams(location.search);
     if(/Android/i.test(navigator.userAgent)){
@@ -43,12 +44,12 @@ const page = (await readFile('index.html', 'utf8'))
       document.querySelector('#c').style.display='none';
       const fallback=new Image();
       fallback.id='fallback';
-      const camp=['camp','1'].includes(params.get('scene'));
-      fallback.src=camp?'camp.png':'preview.png';
-      fallback.alt=camp?'Winterlight forest camp':'Winterlight Christmas village';
+      const [src,alt]={camp:['camp.png','Winterlight forest camp'],fireside:['fireside.png','Winterlight fireside']}[{1:'camp',2:'fireside'}[params.get('scene')]??params.get('scene')]??['preview.png','Winterlight Christmas village'];
+      fallback.src=src;
+      fallback.alt=alt;
       document.body.append(fallback);
       const hint=document.querySelector('#hint');
-      hint.textContent='Still preview · Enable WebGL 2 for the animated village';
+      hint.textContent='Still preview · Enable WebGL 2 for the animated scene';
       hint.classList.add('active');
     }
   </script>`);
@@ -58,5 +59,7 @@ await writeFile('docs/.nojekyll','');
 await copyFile('dist/bundle.js','docs/bundle.js');
 await copyFile('proofs/quality-2.png','docs/preview.png');
 await copyFile('proofs/camp-1080p.png','docs/camp.png');
+await copyFile('proofs/fireside.png','docs/fireside.png');
 await copyFile('thumb.png','docs/icon.png');
 await copyFile('THIRD-PARTY-NOTICES.txt','docs/THIRD-PARTY-NOTICES.txt');
+await cp('carols','docs/carols',{recursive:true});

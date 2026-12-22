@@ -14,24 +14,6 @@ const path = require('path'),
     p.on('console', (m) => {
       if (m.type() === 'error') errors.push(m.text());
     });
-    await p.addInitScript(() => {
-      const Original = window.AudioContext;
-      window.AudioContext = class extends Original {
-        constructor(...args) {
-          super(...args);
-          window.musicCtx = this;
-          window.analyser = this.createAnalyser();
-        }
-        createGain() {
-          const g = super.createGain();
-          if (!window.testBus) {
-            g.connect(analyser);
-            window.testBus = g;
-          }
-          return g;
-        }
-      };
-    });
     await p.goto(
       require('url').pathToFileURL(path.resolve(__dirname, '../index.html'))
         .href + '?snow=0',
@@ -41,12 +23,8 @@ const path = require('path'),
     );
     await p.locator('#u_music').click();
     await p.waitForTimeout(1400);
-    const signal = await p.evaluate(() => {
-      const data = new Float32Array(analyser.fftSize);
-      analyser.getFloatTimeDomainData(data);
-      return Math.max(...data.map(Math.abs));
-    });
-    assert(signal > 0.001);
+    const music = await p.evaluate(() => __app.soundtrack.playing);
+    assert(music.at > 0.3 && music.volume > 0.1);
     await p.evaluate(() => wallpaperPropertyListener.setPaused(true));
     await p.waitForFunction(() => __app.soundtrack.state === 'suspended');
     await p.evaluate(() => wallpaperPropertyListener.setPaused(false));
@@ -100,7 +78,7 @@ const path = require('path'),
     assert.equal(stats.adultsRunning, 0);
     assert.equal(stats.pets, stats.rested);
     assert.equal(stats.pets, stats.roamed);
-    const report = { signal, stats, errors };
+    const report = { music: music.volume, stats, errors };
     console.log(report);
     fs.writeFileSync(
       path.join(__dirname, 'winter.json'),

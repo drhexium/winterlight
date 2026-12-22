@@ -14,10 +14,12 @@ import {
   mulberry,
   sstep,
 } from './core.js';
-import { MA, cm, buildSpruceGeometry } from './models.js';
-import { terrainZ, buildTerrain } from './world.js';
+import { MA, cm } from './models.js';
+import { buildSpruceGeometry } from './trees.js';
+import { buildTerrain } from './world.js';
+import { range } from './mountains.js';
 import { addBlocks } from './quality.js';
-import { snowPoints, smokePoints, burstPoints } from './render.js';
+import { snowPoints, smokePoints, burstPoints, mistVeils } from './render.js';
 import { makePerson, makePet } from './people.js';
 import { expeditionTruck } from './vehicles.js';
 
@@ -30,6 +32,13 @@ export const campView = {
   panX: 14,
   panY: -10,
 };
+/* Two summits stand either side of the moon at the end of the pass */
+const peaks = range([
+  [[-1500, 700, 190], [-1240, 960, 130], [-960, 1130, 210], [-720, 1230, 140], [-520, 1200, 186], [-290, 1190, 236], [-150, 1300, 150], [10, 1390, 104], [170, 1310, 146],
+    [330, 1200, 214], [510, 1250, 156], [760, 1200, 200], [1010, 1060, 136], [1290, 860, 196], [1560, 420, 150], [1640, -100, 180], [1450, -760, 130],
+    [900, -1300, 110], [0, -1560, 80], [-900, -1300, 120], [-1480, -640, 150], [-1660, 60, 180], [-1500, 700, 190]],
+  [[-900, 1840, 190], [-560, 1900, 158], [-240, 1930, 200], [60, 1960, 148], [260, 1920, 192], [620, 1900, 160], [960, 1800, 196]],
+]);
 export function campHeight(x, y) {
   const d = Math.hypot(x, y * 1.12);
   const rise =
@@ -40,17 +49,61 @@ export function campHeight(x, y) {
       4 * sin(0.061 * x + 0.09 * y));
   return d < 370
     ? rise
-    : THREE.MathUtils.lerp(rise, 0.345 * terrainZ(x, y), sstep(370, 630, d));
+    : THREE.MathUtils.lerp(rise, Math.max(18 + 0.06 * Math.min(200, d - 370), peaks(x, y)), sstep(370, 700, d));
+}
+/* Everything pressed into the clearing: boot prints and the truck's ruts, as one height map */
+export const campPrintBox = [-130, -130, 260, 260];
+function trodden(trails) {
+  const N = 1040, [x0, y0, size] = campPrintBox, cell = size / N;
+  const data = new Uint8Array(N * N);
+  const press = (i, j, v) => {
+    if (i >= 0 && j >= 0 && i < N && j < N) data[j * N + i] = Math.max(data[j * N + i], Math.round(255 * Math.min(1, v)));
+  };
+  // sole and heel, each a soft oval
+  const boot = (x, y, yaw, deep) => {
+    const fx = -sin(yaw), fy = cos(yaw), reach = 2.6;
+    for (let j = Math.floor((y - reach - y0) / cell); j <= (y + reach - y0) / cell; j++)
+      for (let i = Math.floor((x - reach - x0) / cell); i <= (x + reach - x0) / cell; i++) {
+        const dx = x0 + (i + 0.5) * cell - x, dy = y0 + (j + 0.5) * cell - y;
+        const along = dx * fx + dy * fy, across = dx * fy - dy * fx;
+        const sole = Math.hypot((along - 0.45) / 1.15, across / 0.66), heel = Math.hypot((along + 1.05) / 0.62, across / 0.54);
+        press(i, j, (1.55 - Math.min(sole, heel)) * 1.15 * deep);
+      }
+  };
+  for (const points of trails) {
+    let side = 1, left = 0;
+    for (let k = 1; k < points.length; k++) {
+      const [ax, ay] = points[k - 1], [bx, by] = points[k];
+      const d = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / d, uy = (by - ay) / d;
+      for (; left < d; left += 4.1) {
+        const wob = sin(left * 5.1 + k) * 0.25;
+        side = -side;
+        boot(ax + ux * left - uy * (side * 0.95 + wob), ay + uy * left + ux * (side * 0.95 + wob), Math.atan2(-ux, uy) + side * -0.12 + wob * 0.3, 0.86 + 0.14 * sin(left * 3.3));
+      }
+      left -= d;
+    }
+  }
+  // two ruts with a tread pattern curve out of the clearing
+  for (let j = 0; j < N; j++)
+    for (let i = 0; i < N; i++) {
+      const x = x0 + (i + 0.5) * cell, y = y0 + (j + 0.5) * cell, s = y + 49, r = Math.hypot(x, y);
+      if (y > -28 || r > 118) continue;
+      const path = x - (48 + 0.48 * s + 0.006 * s * s), dist = Math.abs(Math.abs(path) - 9 + 0.25 * sin(y * 0.4));
+      if (dist > 3) continue;
+      const tread = 0.5 + 0.5 * sin((y + 0.52 * Math.abs(path)) * 3.27);
+      press(i, j, (1 - sstep(0.9, 3, dist)) * (1 - sstep(-54, -28, y)) * (1 - sstep(80, 118, r)) * (0.62 + 0.26 * tread * (1 - sstep(0.8, 1.5, dist))));
+    }
+  const map = new THREE.DataTexture(data, N, N, THREE.RedFormat, THREE.UnsignedByteType);
+  map.minFilter = map.magFilter = THREE.LinearFilter;
+  map.needsUpdate = true;
+  return map;
 }
 function forest(root, mat, random) {
   const batches = new Map(),
     dummy = new THREE.Object3D();
-  const geos = [0, 1, 2, 3].map((i) => buildSpruceGeometry(B, i, true));
-  const full = buildSpruceGeometry(B, 1);
-  for (const g of [...geos, full]) {
-    const a = g.attributes.aMat.array;
-    for (let i = 0; i < a.length; i++) if (a[i] === MA.roofSnow) a[i] = MA.snow;
-  }
+  // kinds 0-4 for the woods; +5 marks the trees that frame the clearing, drawn in full detail
+  const geos = [0, 1, 2, 3, 4].map((i) => buildSpruceGeometry(B, i, 1));
+  const close = [0, 1, 2, 3, 4].map((i) => buildSpruceGeometry(B, i, 2));
   function tree(x, y, h, v) {
     const key = v + ':' + Math.floor(x / 180) + ',' + Math.floor(y / 180);
     if (!batches.has(key)) batches.set(key, { v, trees: [] });
@@ -69,9 +122,9 @@ function forest(root, mat, random) {
     if (y > 0 && Math.abs(x) < 34 + d * 0.2) continue;
     if (y > 0 && y < 117 && x > 30 && x < 119) continue;
     const h = (29 + random() * 52) * (Math.abs(x) < 104 ? 0.75 : 1);
-    tree(x, y, h, random() < 0.58 ? 1 : random() < 0.65 ? 0 : 3);
+    tree(x, y, h, (random() < 0.42 ? 1 : random() < 0.4 ? 0 : random() < 0.72 ? 4 : 3) + (d < 172 ? 5 : 0));
   }
-  for (const [x, y, h] of [
+  [
     [-98, 47, 83],
     [-83, 91, 59],
     [-48, 96, 43],
@@ -83,18 +136,37 @@ function forest(root, mat, random) {
     [108, -67, 53],
     [-78, -82, 19],
     [78, -82, 21],
-  ])
-    tree(x, y, h, 4);
+  ].forEach(([x, y, h], i) => tree(x, y, h, 5 + [1, 4, 0][i % 3]));
   // Keep a narrow moonlit pass between two overlapping treelines.
   for (let i = 0; i < 130; i++) {
     const x = random() * 134 - 67,
       y = 87 + random() * 155;
-    tree(x, y, 12 + random() * 22 + Math.abs(x) * 0.32, i % 3 === 0 ? 0 : 1);
+    tree(x, y, 12 + random() * 22 + Math.abs(x) * 0.32, [1, 0, 1, 4][i % 4]);
   }
-  const outer = [];
+  // a far treeline at the foot of the summits, simple shapes only
+  const line = [0, 1, 4].map((i) => ({ geo: buildSpruceGeometry(B, i, 0), at: [] }));
+  for (let i = 0; i < 620; i++) {
+    const a = PI * (0.5 + (random() - 0.5) * 0.62), d = 560 + random() ** 0.8 * 430;
+    const x = d * cos(a), y = d * sin(a), z = campHeight(x, y);
+    if (z > 74 || Math.sin(x * 0.017 + 2) + Math.sin(y * 0.023 + x * 0.006) < -0.35 + (Math.abs(x) < 120 ? 0.5 : 0)) continue;
+    const h = 20 + random() * 24;
+    dummy.position.set(x, y, z - 1.5);
+    dummy.rotation.set(0, 0, random() * 6.28);
+    dummy.scale.set(h, h, h);
+    dummy.updateMatrix();
+    line[i % 3].at.push(dummy.matrix.clone());
+  }
+  for (const { geo, at } of line) {
+    const m = new THREE.InstancedMesh(geo, mat, at.length);
+    at.forEach((t, i) => m.setMatrixAt(i, t));
+    m.computeBoundingSphere();
+    root.add(m);
+  }
+  const outer = [],
+    near = [];
   for (const { v, trees } of batches.values()) {
     const m = new THREE.InstancedMesh(
-      v === 4 ? full : geos[v],
+      v > 4 ? close[v - 5] : geos[v],
       mat,
       trees.length,
     );
@@ -103,9 +175,12 @@ function forest(root, mat, random) {
     m.computeBoundingSphere();
     m.boundingSphere.radius += 6;
     root.add(m);
-    if (v !== 4) outer.push(m);
+    (v < 5 ? outer : near).push(m);
+    m.userData.kind = v % 5;
   }
   return (cam, profile) => {
+    const fine = profile.taps >= 8 ? close : geos;
+    for (const m of near) m.geometry = fine[m.userData.kind];
     for (const m of outer) {
       const reach = Math.max(545, profile.radius + 195);
       m.visible =
@@ -153,6 +228,10 @@ function dome(c, blue) {
     [w * 0.57, 1],
   ];
   add(prism(door, -d - 0.23, -d), glow);
+  for (let k = 1; k < 10; k++) {
+    const f = k / 10, x = -w * 0.72 + w * 1.44 * f;
+    add(cyl([x, -d - 0.5, h * 0.86 - sin(f * PI) * 1.6], 0.95, 0.95, 0.3, 8, [PI / 2, 0, 0]), k % 2 ? MA.cream : MA.red);
+  }
   for (let i = 1; i < door.length; i++) {
     const p = door[i - 1],
       q = door[i];
@@ -211,6 +290,20 @@ function canvasTent(c) {
     light,
   );
   add(box([0, -15.31, 7], [0.45, 0.25, 14]), edge);
+  for (const s of [-1, 1])
+    for (let k = 0; k < 7; k++) {
+      const f = (k + 0.5) / 7;
+      add(cyl([s * 14 * f, -27.1, 22 - 6.8 * f - 0.7], 1.25, 1.25, 0.35, 10, [PI / 2, 0, 0]), k % 2 ? MA.cream : MA.red);
+    }
+  for (let k = 0; k < 14; k++) {
+    const a = (k / 14) * PI * 2;
+    add(sph([3 * cos(a), -15.8, 20 + 3 * sin(a) - 1.5], 0.95, 7), k % 4 ? MA.green : MA.redS);
+  }
+  for (const s of [-1, 1]) {
+    add(box([s * 12.6, -15.6, 9.4], [1.8, 0.7, 4.2]), MA.redS);
+    add(sph([s * 12.6 + s * 0.9, -15.6, 7.4], 1.25, 8, [1.35, 0.5, 0.85]), MA.redS);
+    add(box([s * 12.6, -15.6, 11.7], [2.3, 0.9, 1.0]), MA.cream);
+  }
   for (const s of [-1, 1]) {
     const a = [0, 23],
       b = [s * 18, 11.8];
@@ -345,7 +438,7 @@ function company(root, mat) {
     const mug = i % 2 === 0;
     const p = makePerson(mat, {
       camper: true,
-      beard: i % 3 !== 1,
+      beard: false,
       H: 19.1 + (i % 3) * 0.46,
       coat: colors[i],
       scarf: i % 3 === 0 ? '#eebe55' : '#a3c6c5',
@@ -549,11 +642,6 @@ export function buildCamp(mat) {
   ]) {
     const c = place(x, y, yaw);
     expeditionTruck(c, model);
-    c.add(
-      flatDisc([0, 0, -0.088], 13, model === 'raptor' ? 32 : 26, 24, 0.25),
-      cm('#263666'),
-      'shadow',
-    );
     const nose = model === 'raptor' ? 33 : 27;
     light(x + sin(yaw) * nose, y - cos(yaw) * nose, 9, 16);
   }
@@ -632,6 +720,89 @@ export function buildCamp(mat) {
       a = q;
     }
   });
+  /* A sawn log or split billet: uneven bark, a slight bend and taper, pale cleft faces, growth
+   * rings on the cut ends and, where it lies in the fire, charred wood with glowing checks. */
+  function splitOrRound(p0, p1, r, { split = false, charFrom = 2, charTo = 2, turn = null, seed = 1 } = {}) {
+    const hash = (n) => {
+      const v = Math.sin(n * 127.1 + seed * 311.7) * 43758.5453;
+      return v - Math.floor(v);
+    };
+    const A = new THREE.Vector3(...p0),
+      d = new THREE.Vector3(...p1).sub(A),
+      len = d.length();
+    d.divideScalar(len);
+    const u = new THREE.Vector3(0, 0, 1).cross(d).normalize(),
+      v = d.clone().cross(u);
+    const spin = turn ?? hash(3) * PI * 2;
+    // cross-section, counter-clockwise: a ring of bark, or a wedge cleft from the heart
+    const shape = [];
+    if (split) {
+      shape.push({ x: -0.28, y: -0.2, face: 'split' });
+      for (let j = 0; j <= 5; j++) {
+        const a = -0.35 + (j / 5) * 2.75;
+        shape.push({ x: cos(a) * 1.12 - 0.18, y: sin(a) * 1.12 - 0.12, face: j === 5 ? 'split' : 'bark' });
+      }
+    } else
+      for (let j = 0; j < 11; j++) {
+        const a = (j / 11) * PI * 2,
+          k = 0.9 + hash(j + 7) * 0.2;
+        shape.push({ x: cos(a) * k, y: sin(a) * k, face: 'bark' });
+      }
+    const rings = 7;
+    const point = (i, j, grow = 1) => {
+      const t = i / (rings - 1),
+        q = shape[j % shape.length],
+        c = cos(spin),
+        s = sin(spin);
+      const k = r * (1.06 - 0.12 * t) * (i && i < rings - 1 ? 0.95 + hash(i * 13 + (j % shape.length)) * 0.14 : 1) * grow;
+      const bend = sin(t * PI) * r * 0.22 * (hash(5) - 0.5) * 2;
+      return A.clone()
+        .addScaledVector(d, t * len)
+        .addScaledVector(u, (q.x * c - q.y * s) * k + bend)
+        .addScaledVector(v, (q.x * s + q.y * c) * k);
+    };
+    const parts = new Map();
+    const tri = (m, ...pts) => {
+      if (!parts.has(m)) parts.set(m, []);
+      for (const p of pts) parts.get(m).push(p.x, p.y, p.z);
+    };
+    for (let i = 0; i < rings - 1; i++)
+      for (let j = 0; j < shape.length; j++) {
+        const t = (i + 0.5) / (rings - 1),
+          h = hash(i * 31 + j * 5);
+        const burnt = t + (h - 0.5) * 0.16 > charFrom && t < charTo + (h - 0.5) * 0.16;
+        const m = burnt
+          ? h > 0.83 ? wood.ember : h < 0.2 ? wood.ash : wood.char
+          : shape[j].face === 'split' ? wood.split : wood.bark[(j + seed) % 3];
+        tri(m, point(i, j), point(i, j + 1), point(i + 1, j));
+        tri(m, point(i, j + 1), point(i + 1, j + 1), point(i + 1, j));
+      }
+    // cut ends: bark rim, sapwood, a growth ring and the heart, each a hair proud of the last
+    for (const [i, out] of [[0, -1], [rings - 1, 1]]) {
+      const burnt = out > 0 ? charTo > 1 && charFrom < 1 : charFrom <= 0;
+      const mid = new THREE.Vector3();
+      for (let j = 0; j < shape.length; j++) mid.add(point(i, j));
+      mid.divideScalar(shape.length);
+      const layers = burnt
+        ? [[1, wood.char], [0.55, wood.ember]]
+        : [[1, wood.bark[seed % 3]], [0.84, wood.sap], [0.56, wood.ring], [0.45, wood.sap], [0.2, wood.heart]];
+      layers.forEach(([k, m], n) => {
+        const lift = d.clone().multiplyScalar(out * n * 0.035);
+        const c = mid.clone().add(lift);
+        for (let j = 0; j < shape.length; j++) {
+          const a = c.clone().lerp(point(i, j).add(lift), k),
+            b = c.clone().lerp(point(i, j + 1).add(lift), k);
+          out > 0 ? tri(m, c, a, b) : tri(m, c, b, a);
+        }
+      });
+    }
+    for (const [m, pos] of parts) {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.computeVertexNormals();
+      add(g, m);
+    }
+  }
   // Stone ring, ember bed and split wood.
   add(flatDisc([0, fireY, 0], 9, 8, 24, 0.34), MA.woodd);
   add(
@@ -650,14 +821,34 @@ export function buildCamp(mat) {
       j % 2 ? MA.stone : MA.stonel,
     );
   }
-  for (let i = 0; i < 9; i++) {
-    const a = i * 2.4;
-    rod(
-      [5.9 * cos(a), fireY + 5.9 * sin(a), 1.2],
-      [1.3 * cos(a), fireY + 1.3 * sin(a), 3.7 + random() * 2],
-      1.14,
-      cm('#291922'),
+  const wood = {
+    bark: [cm('#4a2e1e'), cm('#5c3b26'), cm('#3c2a22')],
+    split: cm('#c8935a'),
+    sap: cm('#dcb074'),
+    ring: cm('#a9763f'),
+    heart: cm('#86552e'),
+    char: cm('#211519'),
+    ash: cm('#57474c'),
+    ember: G('log embers', '#ff6214', 15, 1.12),
+  };
+  const lean = Array.from({ length: 9 }, () => random());
+  for (let i = 0; i < 5; i++) {
+    const a = i * 1.257 + 0.35;
+    splitOrRound(
+      [6.0 * cos(a), fireY + 6.0 * sin(a), 1.25],
+      [-1.1 * cos(a + 0.5), fireY - 1.1 * sin(a + 0.5), 6.0 + lean[i] * 1.6],
+      0.95 + lean[i + 4] * 0.25,
+      { split: i % 2 === 1, turn: 0.3, charFrom: 0.42, seed: i + 1 },
     );
+  }
+  splitOrRound([-5.0, fireY - 1.6, 1.3], [4.6, fireY + 2.2, 1.55], 1.05, { charFrom: 0.18, charTo: 0.82, seed: 8 });
+  splitOrRound([-3.6, fireY + 3.6, 1.35], [3.4, fireY - 3.8, 2.2], 0.9, { split: true, charFrom: 0.2, charTo: 0.8, seed: 9 });
+  splitOrRound([-10.4, fireY - 4.6, 1.3], [-1.6, fireY - 0.6, 3.1], 1.22, { charFrom: 0.62, seed: 12 });
+  splitOrRound([10.2, fireY - 5.0, 1.3], [1.8, fireY - 0.4, 3.3], 1.18, { split: true, turn: 0.55, charFrom: 0.62, seed: 15 });
+  // sawn-off branch stubs
+  for (const [a, b] of [[[-7.6, fireY - 3.3, 1.9], [-8.3, fireY - 2.2, 3.6]], [[6.9, fireY - 3.2, 2.6], [7.9, fireY - 2.4, 4.0]]]) {
+    add(conebt(a, b, 0.55, 0.36, 7), wood.bark[0]);
+    add(sph(b, 0.36, 7, [1, 1, 0.45]), wood.sap);
   }
 
   const coal = G('coal cracks', '#ff5412', 15, 1.26);
@@ -674,38 +865,32 @@ export function buildCamp(mat) {
       i % 3 ? coal : cm('#321722'),
     );
   }
-  for (let i = 0; i < 12; i++) {
-    const x = 29 + (i % 5) * 2.35 + Math.floor(i / 5) * 1.12,
-      z = 1.32 + Math.floor(i / 5) * 2;
-    rod([x, -18, z], [x, -8, z], 1.2, MA.woodd);
-    rod([x, -18.3, z], [x, -18, z], 1, MA.ochre);
-  }
+  for (let row = 0, i = 0; row < 3; row++)
+    for (let k = 0; k < 5 - row; k++, i++) {
+      const x = 29.2 + k * 2.62 + row * 1.31,
+        z = 1.3 + row * 2.22,
+        jog = sin(i * 7.3) * 0.7,
+        r = 1.24 + sin(i * 3.1) * 0.12;
+      splitOrRound([x, -18 + jog, z], [x + sin(i * 2.2) * 0.25, -8.2 + jog * 0.6, z], r, {
+        split: i % 3 === 1,
+        turn: i * 1.9,
+        seed: 20 + i,
+      });
+      if (row === 2 || k === 0 || k === 4 - row)
+        add(sph([x, -13 + jog, z + r * 0.86], 1, 9, [r * 0.72, 3.9, 0.34]), MA.snow);
+    }
+  for (const x of [27.5, 41.0])
+    for (const y of [-16.4, -9.8]) rod([x, y, 0], [x + (x < 30 ? -0.35 : 0.35), y, 5.2], 0.34, MA.woodd);
   // Disturbed snow, paired boot prints, embedded rocks and drifts at the tree line.
-  const trace = cm('#7288be');
-  for (const [x, y, tx, ty] of [
-    [20, -55, 23, -7],
-    [23, -7, 31, 20],
-    [-11, -14, -18, 8],
-    [-44, 11, -22, -9],
-    [31, 20, 52, -9],
-  ]) {
-    const n = Math.hypot(tx - x, ty - y) / 3.2;
-    for (let i = 0; i < n; i++)
-      add(
-        flatDisc(
-          [
-            x + ((tx - x) * i) / n + (i % 2 ? 0.93 : -0.93),
-            y + ((ty - y) * i) / n,
-            0.01,
-          ],
-          0.69,
-          1.32,
-          8,
-          0.055,
-        ),
-        trace,
-      );
-  }
+  u.uTrample.value = trodden([
+    [[20, -55], [23, -7], [31, 20], [52, -9]],
+    [[-11, -14], [-18, 8]],
+    [[-44, 11], [-22, -9]],
+    Array.from({ length: 10 }, (_, i) => {
+      const y = -96 + i * 6.6;
+      return [-12 + 0.1 * y + 4 * sin(y * 0.11), y];
+    }),
+  ]);
   for (let i = 0; i < 380; i++) {
     const a = random() * 2 * PI,
       d = 87 + random() * 87;
@@ -755,19 +940,6 @@ export function buildCamp(mat) {
     }
   }
   lantern(-55, -65, 8.2);
-  for (let i = 0; i < 18; i++) {
-    const y = -86 + i * 3;
-    add(
-      flatDisc(
-        [-12 + 0.1 * y + 4 * sin(y * 0.11) + (i % 2 ? 1 : -1), y, 0.015],
-        0.74,
-        1.31,
-        9,
-        0.04,
-      ),
-      trace,
-    );
-  }
   addBlocks(root, new THREE.Mesh(b.geometry(), mat), 78);
   const actors = company(root, mat);
   root.traverse((o) => {
@@ -790,8 +962,16 @@ export function buildCamp(mat) {
     p.layers.set(1);
     root.add(p);
   }
+  // Thin mist between the trunks behind the tents, and thicker in the pass below the moon
+  const mist = mistVeils(Array.from({ length: 20 }, (_, i) => {
+    const f = (i * 0.618) % 1;
+    const y = 118 + f * 330, x = ((i / 19) * 2 - 1) * (150 + f * 260);
+    return [x, y, campHeight(x, y) - 4, 95 + 70 * ((i * 0.37) % 1), 30 + 24 * f, 0.85 + 0.4 * f];
+  }));
+  root.add(mist);
   return {
     root,
+    mist,
     detail,
     ...actors,
     tentBounds,

@@ -3,7 +3,6 @@ package io.github.drhexium.winterlight;
 import android.app.*;
 import android.content.*;
 
-import android.graphics.Typeface;
 import android.os.Bundle;
 import android.view.*;
 import android.widget.*;
@@ -14,32 +13,46 @@ public final class SettingsActivity extends Activity {
 
     private LinearLayout body;
     private ImageView hero;
-    private final int gold=0xffffd383, ice=0xffedf5ff;
+    private Storybook style;
+    private LinearLayout page;
     private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
 
     private TextView text(String title,int size,int color,int top){
         TextView v=new TextView(this);
-        v.setText(title); v.setTextSize(size); v.setTextColor(color);
+        v.setText(title); v.setTextSize(size); style.text(v,style.body,color);
         v.setPadding(0,dp(top),0,dp(6));
-        if(size>=16)v.setTypeface(Typeface.DEFAULT_BOLD);
         body.addView(v);
         return v;
     }
 
+    /** Starts a new paper card headed by a section title; later rows are added to it. */
+    private void section(String title){
+        body=new LinearLayout(this);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setBackground(style.card());
+        body.setPadding(dp(16),dp(14),dp(16),dp(14));
+        LinearLayout.LayoutParams space=new LinearLayout.LayoutParams(-1,-2);
+        space.topMargin=dp(14);
+        page.addView(body,space);
+        TextView heading=style.heading(title);
+        heading.setPadding(0,0,0,dp(8));
+        body.addView(heading,-1,-2);
+    }
+
     private void updateArt(){
-        hero.setImageResource(SceneView.artId(prefs.getBoolean("camp",false),true,prefs.getString("time","Night")));
+        hero.setImageResource(SceneView.artId(SceneView.scene(prefs),true,prefs.getString("time","Night")));
     }
 
     private void choice(String title,String key,String... choices){
         Button b=new Button(this);
-        String current=key.equals("camp")?choices[prefs.getBoolean(key,false)?1:0]:prefs.getString(key,choices[0]);
+        String fallback=key.equals("scene")?SceneView.SCENES[SceneView.scene(prefs)]:choices[0];
+        String current=prefs.getString(key,fallback);
         b.setAllCaps(false); b.setText(getString(R.string.choice,title,current));
-        b.setTextColor(ice); b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff24385b));
+        style.button(b,false);
         b.setOnClickListener(v->{
-            String value=key.equals("camp")?choices[prefs.getBoolean(key,false)?1:0]:prefs.getString(key,choices[0]);
-            new AlertDialog.Builder(this).setTitle(title).setSingleChoiceItems(choices,Arrays.asList(choices).indexOf(value),(d,i)->{
-                if(key.equals("camp"))prefs.edit().putBoolean(key,i==1).apply();
-                else prefs.edit().putString(key,choices[i]).apply();
+            String value=prefs.getString(key,fallback);
+            new AlertDialog.Builder(this,R.style.PaperDialog).setTitle(title).setSingleChoiceItems(choices,Arrays.asList(choices).indexOf(value),(d,i)->{
+                prefs.edit().putString(key,choices[i]).apply();
                 b.setText(getString(R.string.choice,title,choices[i])); updateArt(); d.dismiss();
             }).show();
         });
@@ -48,7 +61,7 @@ public final class SettingsActivity extends Activity {
 
     private void toggle(int title,String key){
         CheckBox option=new CheckBox(this);
-        option.setText(title);option.setTextColor(ice);
+        option.setText(title);style.checkbox(option);
         option.setChecked(prefs.getBoolean(key,true));
         option.setOnCheckedChangeListener((v,on)->prefs.edit().putBoolean(key,on).apply());
         body.addView(option,-1,dp(48));
@@ -59,14 +72,15 @@ public final class SettingsActivity extends Activity {
     }
 
     private void tones(boolean show){
-        text(show?"Showcase colors":"Home screen colors",18,gold,16);
+        section(show?"Showcase colors":"Home screen colors");
         String[] names={"Brightness","Contrast","Saturation"};
         for(int i=0;i<names.length;i++){
             String key=(show?"show_":"home_")+Look.KEYS[i];
             String name=names[i];
             int value=prefs.getInt(key,show?Look.SHOW[i]:Look.HOME[i]);
-            TextView label=text(getString(R.string.tone,name,value),15,ice,0);
+            TextView label=text(getString(R.string.tone,name,value),15,Storybook.INK,4);
             SeekBar slider=new SeekBar(this);
+            style.slider(slider);
             slider.setContentDescription(name);
             slider.setMin(60);slider.setMax(i==0?130:150);slider.setProgress(value);
             slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
@@ -84,35 +98,40 @@ public final class SettingsActivity extends Activity {
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
         prefs=getSharedPreferences("winter",MODE_PRIVATE);
-        getWindow().setStatusBarColor(0xff0d182e);
-        getWindow().setNavigationBarColor(0xff0d182e);
+        style=new Storybook(this);
+        getWindow().setStatusBarColor(Storybook.MIDNIGHT);
+        getWindow().setNavigationBarColor(Storybook.MIDNIGHT);
         ScrollView scroll=new ScrollView(this);
-        scroll.setBackgroundColor(0xff0d182e);
-        body=new LinearLayout(this);
-        body.setOrientation(LinearLayout.VERTICAL);
-        body.setPadding(dp(20),dp(12),dp(20),dp(36));
-        scroll.addView(body);setContentView(scroll);
+        page=new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setPadding(dp(12),dp(14),dp(12),dp(36));
+        body=page;
+        scroll.addView(page);
+        FrameLayout framed=new FrameLayout(this);
+        framed.setBackground(style.paper());
+        framed.setForeground(style.frame());
+        framed.setPadding(dp(9),dp(9),dp(9),dp(9));
+        framed.addView(scroll);
+        setContentView(framed);
         LinearLayout header=new LinearLayout(this);
         header.setGravity(Gravity.CENTER_VERTICAL);
         TextView title=new TextView(this);
         title.setText(R.string.app_name);
-        title.setTextSize(29);
-        title.setTypeface(Typeface.DEFAULT_BOLD);
-        title.setTextColor(ice);
+        title.setTextSize(32);
+        style.text(title,style.display,Storybook.CRANBERRY);
         header.addView(title,new LinearLayout.LayoutParams(0,-2,1));
         TextView version=new TextView(this);
         version.setText(BuildConfig.VERSION_NAME);
-        version.setTextColor(0xffbbcee9);
+        style.text(version,style.strong,Storybook.INK_SOFT);
         version.setTextSize(14);
         header.addView(version);
-        header.setPadding(0,0,0,dp(6));
+        header.setPadding(dp(22),0,dp(22),dp(4));
         body.addView(header,-1,-2);
-        hero=new ImageView(this);
-        hero.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        body.addView(hero,-1,dp(156));updateArt();preview(false);
+        body.addView(style.hearth(),-1,dp(92));
+        hero=style.picture();
+        body.addView(hero,-1,dp(170));updateArt();preview(false);
         Button apply=new Button(this);
-        apply.setText(R.string.apply);apply.setAllCaps(false);apply.setTextColor(0xff0d182e);
-        apply.setBackgroundTintList(android.content.res.ColorStateList.valueOf(gold));
+        apply.setText(R.string.apply);style.button(apply,true);
         apply.setOnClickListener(v->{
             try{
                 startActivity(new Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER)
@@ -124,19 +143,19 @@ public final class SettingsActivity extends Activity {
         });
         body.addView(apply,-1,dp(60));
         Button open=new Button(this);
-        open.setText(R.string.open);open.setAllCaps(false);open.setTextColor(ice);
-        open.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff24385b));
+        open.setText(R.string.open);style.button(open,false);
         open.setOnClickListener(v->{
             android.app.WallpaperInfo info=WallpaperManager.getInstance(this).getWallpaperInfo();
             if(info==null||!getPackageName().equals(info.getPackageName()))apply.performClick();
             else startActivity(new Intent(this,ShowcaseActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION));
         });
         body.addView(open,-1,dp(52));
-        text("Scene",18,gold,10);
-        choice("View","camp","Village","Forest camp");
+        section("Scene");
+        choice("View","scene",SceneView.SCENES);
         choice("Light","time","Night","Local clock","Day","Dusk");
-        TextView label=text(getString(R.string.snow,prefs.getInt("snow",150)),15,ice,8);
+        TextView label=text(getString(R.string.snow,prefs.getInt("snow",150)),15,Storybook.INK,8);
         SeekBar snow=new SeekBar(this);
+        style.slider(snow);
         snow.setContentDescription("Snowfall");snow.setMax(400);snow.setProgress(prefs.getInt("snow",150));
         snow.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
             public void onProgressChanged(SeekBar s,int n,boolean user){label.setText(getString(R.string.snow,n));if(user)prefs.edit().putInt("snow",n).apply();}
@@ -145,27 +164,29 @@ public final class SettingsActivity extends Activity {
         });
         body.addView(snow,-1,dp(44));
         CheckBox sway=new CheckBox(this);
-        sway.setText(R.string.sway);sway.setTextColor(ice);sway.setChecked(prefs.getBoolean("sway",true));
+        sway.setText(R.string.sway);style.checkbox(sway);sway.setChecked(prefs.getBoolean("sway",true));
         sway.setOnCheckedChangeListener((v,on)->prefs.edit().putBoolean("sway",on).apply());
         body.addView(sway,-1,dp(48));
-        text("Showcase",18,gold,10);
-        text("Place the Winterlight Showcase widget on the last home page. Tap Fullscreen to hide the dock and status bar. Tap again or swipe right to return.",14,ice,0);
+        section("Showcase");
+        text("Place the Winterlight Showcase widget on the last home page. Tap Fullscreen to hide the dock and status bar. Tap again or swipe right to return.",15,Storybook.INK,0);
         toggle(R.string.last,"rightPage");
         toggle(R.string.cinema,"cinema");
-        text("Motion & power",18,gold,10);
+        section("Motion & power");
         choice("Renderer","mode","Adaptive 3D","Snow only","Still");
         choice("3D frame limit","fps","30 FPS","15 FPS","60 FPS");
-        choice("Rest after","rest","20 seconds","10 seconds","60 seconds","While visible");
-        text("Motion resumes when the wallpaper comes into view or you touch the home screen. Choose While visible to keep moving until hidden. Battery Saver and high device temperatures switch to a still image.",14,ice,6);
-        text("Snow only uses a lighter scene with moving flakes. It also runs automatically if 3D is unavailable. Changes save automatically.",14,0xffbbcee9,8);
+        choice("Rest after","rest","While visible","10 seconds","20 seconds","60 seconds");
+        text("Motion resumes when the wallpaper comes into view or you touch the home screen. Choose 10, 20 or 60 seconds under Rest after to save power. Battery Saver and high device temperatures switch to a still image.",15,Storybook.INK,6);
+        text("Snow only uses a lighter scene with moving flakes. It also runs automatically if 3D is unavailable. Changes save automatically.",14,Storybook.INK_SOFT,8);
         tones(false);
         tones(true);
-        Button reset=new Button(this);reset.setText(R.string.reset);reset.setAllCaps(false);
+        Button reset=new Button(this);reset.setText(R.string.reset);style.button(reset,false);
         reset.setOnClickListener(v->{
             SharedPreferences.Editor e=prefs.edit();
             for(String key:Look.KEYS)e.remove("home_"+key).remove("show_"+key);
             e.apply();recreate();
         });
-        body.addView(reset,-1,dp(50));
+        LinearLayout.LayoutParams last=new LinearLayout.LayoutParams(-1,dp(58));
+        last.topMargin=dp(12);
+        page.addView(reset,last);
     }
 }

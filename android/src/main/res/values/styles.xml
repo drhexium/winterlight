@@ -1,4 +1,16 @@
 <resources>
+    <style name="StorybookTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:colorAccent">#8F2133</item>
+        <item name="android:colorControlHighlight">#33B3843A</item>
+        <item name="android:windowBackground">@color/paper</item>
+        <item name="android:fontFamily">@font/alegreya_medium</item>
+    </style>
+    <style name="PaperDialog" parent="@android:style/Theme.Material.Light.Dialog.Alert">
+        <item name="android:colorAccent">#8F2133</item>
+        <item name="android:colorBackground">@color/paper</item>
+        <item name="android:textColorPrimary">#2A1C27</item>
+        <item name="android:fontFamily">@font/alegreya_medium</item>
+    </style>
     <style name="ShowcaseTheme" parent="@android:style/Theme.Wallpaper.NoTitleBar.Fullscreen">
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:windowShowWallpaper">true</item>

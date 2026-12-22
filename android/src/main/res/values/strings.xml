@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Winterlight</string>
-    <string name="description">A snowy Alpine village and a forest camp. Animated while visible, still at rest.</string>
+    <string name="description">A snowy Alpine village, a forest camp and a log cabin fireside. Animated while visible, still at rest.</string>
     <string name="choice">%1$s    ·    %2$s   ▾</string>
     <string name="apply">Preview home wallpaper</string>
     <string name="snow">Snowfall   %1$d%%</string>

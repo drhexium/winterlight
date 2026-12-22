@@ -3,7 +3,7 @@
   const fail = () => console.warn('winterlight:fallback');
   const canvas = document.getElementById('c');
   const shade = document.createElement('div');
-  shade.style.cssText = 'position:fixed;inset:0;pointer-events:none;background:linear-gradient(#07142c59, #07142c00 13%, #07142c00 71%, #07142c75);transition:opacity .32s';
+  shade.style.cssText = 'position:fixed;inset:0;pointer-events:none;background:linear-gradient(#1d143359, #1d143300 13%, #1d143300 71%, #1d143375);transition:opacity .32s';
   document.body.append(shade);
   canvas.style.transition = 'filter .32s';
   window.applyLook = (brightness,contrast,saturation,show,sway) => {
@@ -22,10 +22,14 @@
   bundle.onerror = fail;
   bundle.onload = () => {
     if (!window.__app) return fail();
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      if (!__app.renderer.info.render.frame) return fail();
-      console.info('winterlight:ready');
-    }));
+    // The fireside paints its materials first, so wait until a frame is really on screen.
+    let frames = 0;
+    const check = () => {
+      const shown = __app.renderer.info.render.frame && (!__app.world.isRoom || __app.world.ready);
+      if (shown && ++frames > 2) return console.info('winterlight:ready');
+      requestAnimationFrame(check);
+    };
+    requestAnimationFrame(check);
   };
   document.body.appendChild(bundle);
 })();

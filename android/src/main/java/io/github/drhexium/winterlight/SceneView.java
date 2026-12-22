@@ -36,11 +36,24 @@ final class SceneView extends View {
         for (int i=0; i<flakes.length; i++) flakes[i] = random.nextFloat();
     }
 
-    static int artId(boolean camp, boolean wide, String time) {
+    static final String[] SCENES = {"Village","Forest camp","Fireside"};
+
+    /** Position in SCENES. Versions before 1.4 only stored a camp switch. */
+    static int scene(SharedPreferences prefs) {
+        String name = prefs.getString("scene", SCENES[prefs.getBoolean("camp",false) ? 1 : 0]);
+        return Math.max(0, java.util.Arrays.asList(SCENES).indexOf(name));
+    }
+
+    static int artId(int scene, boolean wide, String time) {
         int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
         if ("Local clock".equals(time))
             time = hour == 6 || hour == 17 || hour == 18 ? "Dusk" : hour >= 7 && hour < 17 ? "Day" : "Night";
-        if (camp) {
+        if (scene == 2) {
+            if ("Day".equals(time)) return wide ? R.drawable.fireside_12_wide : R.drawable.fireside_12;
+            if ("Dusk".equals(time)) return wide ? R.drawable.fireside_18_wide : R.drawable.fireside_18;
+            return wide ? R.drawable.fireside_22_wide : R.drawable.fireside_22;
+        }
+        if (scene == 1) {
             if ("Day".equals(time)) return wide ? R.drawable.camp_12_wide : R.drawable.camp_12;
             if ("Dusk".equals(time)) return wide ? R.drawable.camp_18_wide : R.drawable.camp_18;
             return wide ? R.drawable.camp_22_wide : R.drawable.camp_22;
@@ -51,12 +64,12 @@ final class SceneView extends View {
     }
 
     void configure(SharedPreferences prefs, boolean wide) {
-        int id = artId(prefs.getBoolean("camp",false),wide,prefs.getString("time","Night"));
+        int scene = scene(prefs), id = artId(scene,wide,prefs.getString("time","Night"));
         if (resource != id) {
             art = BitmapFactory.decodeResource(getResources(), id);
             resource = id;
         }
-        count = Math.min(flakes.length/3, prefs.getInt("snow",150));
+        count = scene == 2 ? 0 : Math.min(flakes.length/3, prefs.getInt("snow",150)); // no snow indoors
         drifting = prefs.getBoolean("sway",true);
         last = 0;
         invalidate();
@@ -83,14 +96,21 @@ final class SceneView extends View {
         if(look!=null)paint.setColorFilter(look.filter);
         c.drawBitmap(art,crop,target,paint);
         paint.setColorFilter(null);
-        paint.setColor(Color.WHITE);
+        paint.setColor(0xfffbf1dc);
         paint.setAntiAlias(true);
+        paint.setStrokeCap(Paint.Cap.ROUND);
         for (int i=0; i<count*3; i+=3) {
             float depth = flakes[i+2];
             float fx = (flakes[i]+t*.014f+1+.044f*(float)Math.sin(t*.57+i))%1;
             float fy = (flakes[i+1]+t*(.035f+.099f*depth))%1;
             paint.setAlpha((int)(76+147*depth));
-            c.drawCircle(fx*(w+12)-6,fy*(h+12)-6,Math.max(1,Math.min(w,h)*(.0013f+.0037f*depth*depth)),paint);
+            float px=fx*(w+12)-6, py=fy*(h+12)-6, r=Math.max(1,Math.min(w,h)*(.0013f+.0037f*depth*depth));
+            if(depth<.8f){c.drawCircle(px,py,r,paint);continue;}
+            paint.setStrokeWidth(Math.max(1,r*.42f));
+            for(int arm=0;arm<3;arm++){
+                float angle=arm*1.0472f+i+t*.35f, dx=(float)Math.cos(angle)*r*1.9f, dy=(float)Math.sin(angle)*r*1.9f;
+                c.drawLine(px-dx,py-dy,px+dx,py+dy,paint);
+            }
         }
         if(look!=null&&!look.showcase)c.drawRect(target,shading);
     }

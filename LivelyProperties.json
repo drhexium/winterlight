@@ -1,10 +1,10 @@
 {
   "scene": {
     "type": "slider",
-    "text": "Scene · 0 Village, 1 Forest camp",
+    "text": "Scene · 0 Village, 1 Forest camp, 2 Fireside",
     "value": 0,
     "min": 0,
-    "max": 1,
+    "max": 2,
     "step": 1
   },
   "quality": {

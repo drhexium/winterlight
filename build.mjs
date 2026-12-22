@@ -10,6 +10,7 @@ const opts = {
   minify: true,
   sourcemap: false,
   target: 'es2020',
+  loader: { '.woff2': 'dataurl', '.bin': 'binary' },
   logLevel: 'info',
 };
 

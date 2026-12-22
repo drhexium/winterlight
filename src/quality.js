@@ -9,6 +9,7 @@ export const levels = [
     blur: 1,
     pose: 12,
     radius: 280,
+    air: 0,
   },
   {
     name: 'Economy',
@@ -18,6 +19,7 @@ export const levels = [
     blur: 2,
     pose: 15,
     radius: 355,
+    air: 6,
   },
   {
     name: 'Balanced',
@@ -27,6 +29,7 @@ export const levels = [
     blur: 2,
     pose: 24,
     radius: 450,
+    air: 9,
   },
   {
     name: 'Ultra',
@@ -36,6 +39,7 @@ export const levels = [
     blur: 3,
     pose: 60,
     radius: Infinity,
+    air: 14,
   },
 ];
 export const levelIndex = (n) =>

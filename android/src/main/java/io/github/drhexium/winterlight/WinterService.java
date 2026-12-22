@@ -59,6 +59,7 @@ public final class WinterService extends WallpaperService {
             }else if(thermal!=null)power.removeThermalStatusListener((PowerManager.OnThermalStatusChangedListener)thermal);
         }
         private boolean surface,visible,moving,connected,failed,ready,direct,closed;
+        private int failures;
         private int w,h;
 
         private VirtualDisplay display;
@@ -138,6 +139,7 @@ public final class WinterService extends WallpaperService {
         @Override public void onSharedPreferenceChanged(SharedPreferences p,String key){
             if(closed)return;
             main.removeCallbacks(reload);
+            failed=false;failures=0;
             if(allowed()){pendingReload=true;main.postDelayed(reload,300);} else release();
         }
         @Override public void onSurfaceChanged(SurfaceHolder holder,int format,int width,int height){
@@ -168,8 +170,9 @@ public final class WinterService extends WallpaperService {
 
         private void armRest(){
             main.removeCallbacks(rest);
-            if(showcase)return;
-            String delay=prefs.getString("rest","20 seconds");
+            // Loading does not count, or a slow phone would rest before the scene first moves.
+            if(showcase || web!=null && !ready)return;
+            String delay=prefs.getString("rest","While visible");
             if(delay.equals("While visible"))return;
             long until=SystemClock.uptimeMillis()+1000L*Integer.parseInt(delay.split(" ")[0]);
             main.postAtTime(rest,until);
@@ -256,8 +259,11 @@ public final class WinterService extends WallpaperService {
                 settle();dropWeb();paintDirect();return;
             }
             if(!moving)Log.i("Winterlight","Motion active");
-            moving=true;armRest();
+            // One more attempt on a later visit after the web renderer failed.
+            if(failed && failures<3 && !moving)failed=false;
+            moving=true;
             if(direct||failed||mode.equals("Snow only")){
+                armRest();
                 main.removeCallbacks(snowTick);
                 snow();return;
             }
@@ -269,19 +275,19 @@ public final class WinterService extends WallpaperService {
             else{
                 web.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_BOUND,true);
                 web.onResume();
-                if(ready){web.setAlpha(1f);web.evaluateJavascript("window.wallpaperPropertyListener.setPaused(false)",null);}
+                if(ready){armRest();web.setAlpha(1f);web.evaluateJavascript("window.wallpaperPropertyListener.setPaused(false)",null);}
                 else {watch();main.removeCallbacks(snowTick);snow();}
             }
         }
         private void watch(){
-            main.removeCallbacks(timeout);main.postDelayed(timeout,30000);
+            main.removeCallbacks(timeout);main.postDelayed(timeout,60000);
         }
         private void fallback(){
-            failed=true;
+            failed=true;failures++;
             dropWeb();
             main.removeCallbacks(timeout);
             main.removeCallbacks(snowTick);
-            if(moving&&allowed())snow();
+            if(moving&&allowed()){armRest();snow();}
             Log.i("Winterlight","Snow only");
         }
         private void snow(){
@@ -310,7 +316,8 @@ public final class WinterService extends WallpaperService {
                             main.removeCallbacks(snowTick);
                             ready=true;
                             if(!moving||!allowed()){settle();return;}
-                            applyLook();
+                            failures=0;
+                            applyLook();armRest();
                             page.animate().alpha(1f).setDuration(320).start();
                             Log.i("Winterlight","3D ready");
                         });
@@ -336,14 +343,14 @@ public final class WinterService extends WallpaperService {
                     }
                 });
                 stack.addView(page,-1,-1);
-                boolean camp=prefs.getBoolean("camp",false);
+                int scene=SceneView.scene(prefs);
                 String time=prefs.getString("time","Night");
                 String fps=prefs.getString("fps","30 FPS").split(" ")[0];
-                String camera=w<h?(camp?"&zoom=.365&panx=14&pany=-5&yaw=0&elev=-.065":"&zoom=.67&panx=31&pany=3&yaw=.05&elev=-.03"):"";
+                String camera=w<h?new String[]{"&zoom=.67&panx=31&pany=3&yaw=.05&elev=-.03","&zoom=.365&panx=14&pany=-5&yaw=0&elev=-.065","&zoom=1.3"}[scene]:"";
                 int scale=Math.min(6,Math.max(1,(int)Math.ceil(Math.max(w,h)/1100.0)));
                 watch();
                 page.loadUrl("https://winterlight.invalid/wallpaper.html?mobile=1&px="+scale+"&quality="+(fps.equals("60")?2:1)
-                    +"&adaptive=1&people=20&cats=2&dogs=2&dof=0&fps="+fps+"&scene="+(camp?"camp":"village")
+                    +"&adaptive=1&people=20&cats=2&dogs=2&dof=0&fps="+fps+"&scene="+new String[]{"village","camp","fireside"}[scene]
                     +"&snow="+prefs.getInt("snow",150)+"&auto="+(prefs.getBoolean("sway",true)?1:0)
                     +"&hour="+(time.equals("Day")?12:time.equals("Dusk")?18:22)
                     +"&realtime="+(time.equals("Local clock")?1:0)+camera);

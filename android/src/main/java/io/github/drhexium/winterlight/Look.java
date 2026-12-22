@@ -29,7 +29,7 @@ final class Look {
 
     static Shader shade(int height) {
         return new LinearGradient(0,0,0,height,
-            new int[]{0x5907142c,0x0007142c,0x0007142c,0x7507142c},
+            new int[]{0x591d1433,0x001d1433,0x001d1433,0x751d1433},
             new float[]{0,.13f,.71f,1}, Shader.TileMode.CLAMP);
     }
 }

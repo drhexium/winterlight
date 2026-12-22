@@ -9,32 +9,44 @@ using System.Threading.Tasks;
 using Map=System.Collections.Generic.Dictionary<string,object>;
 
 static partial class Winterlight {
-    static readonly Color ink=Color.FromArgb(19,31,57),gold=Color.FromArgb(255,215,132),ice=Color.FromArgb(222,232,248);
     static Form Window(string title,int width,int height){
-        var f=new Form{Text=title,Font=new Font("Segoe UI",10),BackColor=ink,ForeColor=ice,StartPosition=FormStartPosition.CenterScreen,FormBorderStyle=FormBorderStyle.FixedSingle,MaximizeBox=false,AutoScaleMode=AutoScaleMode.Dpi,ClientSize=new Size(width,height)};
+        var f=new Form{Text=title,Font=Body(10.5f),BackColor=paper,ForeColor=ink,StartPosition=FormStartPosition.CenterScreen,FormBorderStyle=FormBorderStyle.FixedSingle,MaximizeBox=false,AutoScaleMode=AutoScaleMode.Dpi,ClientSize=new Size(width,height)};
         f.Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+        CardFrame(f);
         return f;
     }
     static Label Caption(Control parent,string text,int x,int y,int w,int h,bool bold=false){
-        var c=new Label{Text=text,Left=x,Top=y,Width=w,Height=h,ForeColor=bold?gold:ice,Font=new Font("Segoe UI",bold?11:10,bold?FontStyle.Bold:FontStyle.Regular),TextAlign=ContentAlignment.MiddleLeft};
+        var c=bold?new Heading():new Label();
+        c.Text=text;c.Left=x;c.Top=y;c.Width=w;c.Height=h;c.ForeColor=bold?holly:ink;c.BackColor=paper;
+        c.Font=bold?Display(12.5f):Body(10.5f);c.TextAlign=ContentAlignment.MiddleLeft;c.UseCompatibleTextRendering=true;
         parent.Controls.Add(c);return c;
     }
     static Button ActionButton(Control parent,string text,int x,int y,int w){
-        var b=new Button{Text=text,Left=x,Top=y,Width=w,Height=34,FlatStyle=FlatStyle.Flat,ForeColor=ink,BackColor=gold,Cursor=Cursors.Hand};
-        b.FlatAppearance.BorderSize=0;parent.Controls.Add(b);return b;
+        var b=new CardButton{Text=text,Left=x,Top=y,Width=w,Height=34,ForeColor=cream,BackColor=cranberry,Font=Strong(10.5f),Cursor=Cursors.Hand};
+        parent.Controls.Add(b);return b;
     }
     static Form Setup(){
-        var f=Window("Winterlight Setup",500,490);
+        var f=Window("Winterlight Setup",500,500);
         using(var stream=System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("thumb.png"))
         using(var img=Image.FromStream(stream)){
-            f.Controls.Add(new PictureBox{Width=500,Height=195,Image=new Bitmap(img),SizeMode=PictureBoxSizeMode.CenterImage});
+            var art=new Bitmap(468,190);
+            using(var g=Graphics.FromImage(art)){
+                Smooth(g);g.InterpolationMode=System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;g.Clear(cream);
+                var inside=new Rectangle(6,6,456,178);
+                float crop=(float)img.Width*inside.Height/inside.Width;
+                g.DrawImage(img,inside,new RectangleF(0,(img.Height-crop)/2,img.Width,crop),GraphicsUnit.Pixel);
+                using(var p=new Pen(walnut,2))g.DrawRectangle(p,1,1,465,187);
+                using(var p=new Pen(gilt,1.5f))g.DrawRectangle(p,inside);
+                Garland(g,8,10,452,12);
+            }
+            f.Controls.Add(new PictureBox{Left=16,Top=18,Width=468,Height=190,Image=art});
         }
-        Caption(f,"Winterlight   /   Animated Alpine village",22,204,458,36,true);
-        Caption(f,"Apply Winterlight to your primary display and add Winterlight Settings to Start. Setup restarts Lively and preserves existing Winterlight preferences.",22,245,457,66);
-        Caption(f,"Setup uses WinGet to install missing components under their package agreements. These include Lively Wallpaper, WebView2, Visual C++ and .NET Desktop 9. Internet access and Windows approval may be needed.",22,313,452,94);
-        var status=Caption(f,"Ready to install",22,410,460,30);
-        var cancel=ActionButton(f,"Cancel",230,446,104);
-        var install=ActionButton(f,"Install",347,446,130);
+        Caption(f,"Winterlight   /   Animated Alpine village",22,214,458,34,true).ForeColor=cranberry;
+        Caption(f,"Apply Winterlight to your primary display and add Winterlight Settings to Start. Setup restarts Lively and preserves existing Winterlight preferences.",22,250,457,62);
+        Caption(f,"Setup uses WinGet to install missing components under their package agreements. These include Lively Wallpaper, WebView2, Visual C++ and .NET Desktop 9. Internet access and Windows approval may be needed.",22,315,456,94);
+        var status=Caption(f,"Ready to install",22,416,460,28);status.ForeColor=holly;
+        var cancel=ActionButton(f,"Cancel",230,450,104);cancel.BackColor=card;cancel.ForeColor=ink;
+        var install=ActionButton(f,"Install",347,450,130);
         bool busy=false,done=false;
         f.FormClosing+=(s,e)=>{e.Cancel=busy;};
         cancel.Click+=(s,e)=>f.Close();
@@ -52,7 +64,7 @@ static partial class Winterlight {
         return f;
     }
     static string Display(string key,double value){
-        if(key=="scene")return value==1?"Forest camp":"Village";
+        if(key=="scene")return new[]{"Village","Forest camp","Fireside"}[(int)value];
         if(key=="quality")return new[]{"Low-end","Economy","Balanced","Ultra"}[(int)value];
         if(key=="pixelSize")return value==0?"Auto":value+"×";
         if(key=="hour")return TimeSpan.FromMinutes(Math.Round(value*60)%1440).ToString(@"hh\:mm");
@@ -65,25 +77,27 @@ static partial class Winterlight {
         var defaults=Read(Path.Combine(wall,"LivelyProperties.json"));
         var props=File.Exists(config)?Read(config):defaults;
         int height=Math.Min(820,Screen.PrimaryScreen.WorkingArea.Height-70);
-        var f=Window("Winterlight Settings",456,height);
-        Caption(f,"Winterlight",16,6,220,36,true);
-        var close=ActionButton(f,"Close",350,9,86);
+        var f=Window("Winterlight Settings",480,height);
+        f.Controls.Add(new Hearth{Left=232,Top=10,Width=104,Height=46});
+        var title=Caption(f,"Winterlight",38,15,188,38,true);title.Font=Display(19);title.ForeColor=cranberry;
+        var close=ActionButton(f,"Close",356,17,86);close.BackColor=card;close.ForeColor=ink;
         close.Click+=(s,e)=>f.Close();f.CancelButton=close;
-        var basic=new Panel{Left=0,Top=98,Width=456,Height=height-139,AutoScroll=true};
-        var advanced=new Panel{Bounds=basic.Bounds,AutoScroll=true};
+        var basic=new Panel{Left=12,Top=104,Width=456,Height=height-148,AutoScroll=true,BackColor=paper};
+        var advanced=new Panel{Bounds=basic.Bounds,AutoScroll=true,BackColor=paper};
         f.Controls.AddRange(new Control[]{basic,advanced});
-        var first=ActionButton(f,"Basic",16,53,206);
-        var second=ActionButton(f,"Advanced",230,53,206);
+        var first=ActionButton(f,"Basic",28,62,206);first.Font=Display(12);
+        var second=ActionButton(f,"Advanced",246,62,206);second.Font=Display(12);
         Action<bool> select=more=>{
             basic.Visible=!more;
             advanced.Visible=more;
-            first.BackColor=second.ForeColor=more?Color.FromArgb(42,59,90):gold;
-            second.BackColor=first.ForeColor=more?gold:Color.FromArgb(42,59,90);
+            first.BackColor=more?card:cranberry;first.ForeColor=more?ink:cream;
+            second.BackColor=more?cranberry:card;second.ForeColor=more?cream:ink;
+            first.Invalidate();second.Invalidate();
         };
         first.Click+=(s,e)=>select(false);
         second.Click+=(s,e)=>select(true);
         select(false);
-        var status=Caption(f,"Changes apply automatically",16,height-37,430,31);
+        var status=Caption(f,"Changes apply automatically",34,height-41,412,28);status.ForeColor=inkSoft;
         var pending=new Dictionary<string,string>();
         var timer=new System.Windows.Forms.Timer{Interval=260};
         var cameraReset=new List<Action>();
@@ -132,6 +146,7 @@ static partial class Winterlight {
         };
         var panel=basic;
         var sceneRows=new Dictionary<string,Control[]>();
+        Control[] snowRow=null;
         TrackBar selector=null;
         foreach(string group in groups){
             if(group.StartsWith("Performance|")){panel=advanced;y=0;}
@@ -145,8 +160,8 @@ static partial class Winterlight {
                 for(int i=0;i<presets.Length;i++){
                     int preset=i;
                     var button=ActionButton(panel,presets[i],16+i*84,y,78);
-                    button.BackColor=Color.FromArgb(42,59,90);
-                    button.ForeColor=ice;
+                    button.BackColor=card;
+                    button.ForeColor=ink;
                     button.Click+=(s,e)=>{
                         cycle.Checked=false;
                         live.Checked=preset==4;
@@ -184,7 +199,7 @@ static partial class Winterlight {
                 if(key=="volume")text="Music volume";
 
                 if((string)row["type"]=="checkbox"){
-                    var box=new CheckBox{Name=key,Left=16,Top=y,Width=392,Height=32,Text=text,Checked=Convert.ToBoolean(current["value"])};
+                    var box=new Tick{Name=key,Left=16,Top=y,Width=392,Height=32,Font=Body(10.5f),ForeColor=ink,Text=text,Checked=Convert.ToBoolean(current["value"])};
                     panel.Controls.Add(box);
                     if(key=="realTime")live=box;
                     if(key=="cycle")cycle=box;
@@ -201,16 +216,17 @@ static partial class Winterlight {
                 if(key=="campers"||key=="campDog"||key=="squirrels")y-=40;
                 var label=Caption(panel,text,16,y,147,36);
                 var value=Caption(panel,Display(key,initial*step),342,y,88,36);
-                value.TextAlign=ContentAlignment.MiddleRight;
-                var slider=new TrackBar{Name=key,AccessibleName=text,Left=160,Top=y+6,Width=180,Minimum=lo,Maximum=hi,Value=initial,TickStyle=TickStyle.None,AutoSize=false,Height=30,LargeChange=Math.Max(1,(hi-lo)/12),BackColor=ink};
+                value.TextAlign=ContentAlignment.MiddleRight;value.ForeColor=cranberry;value.Font=Strong(10.5f);
+                var slider=new CandySlider{Name=key,AccessibleName=text,Left=160,Top=y+6,Width=180,Minimum=lo,Maximum=hi,Value=initial,TickStyle=TickStyle.None,AutoSize=false,Height=30,LargeChange=Math.Max(1,(hi-lo)/12),BackColor=paper};
                 panel.Controls.Add(slider);
                 if(key=="scene")selector=slider;
                 if(key=="hour")hour=slider;
+                if(key=="snow")snowRow=new Control[]{slider,label,value};
                 if(parts[0]=="Life outdoors" && key!="snow")sceneRows[key]=new Control[]{slider,label,value};
                 Label description=null;
                 if(key=="quality"){
                     description=Caption(panel,descriptions[initial],16,y+36,414,30);
-                    description.ForeColor=Color.FromArgb(172,195,220);
+                    description.ForeColor=inkSoft;description.Font=Body(10);
                     y+=30;
                 }
                 slider.ValueChanged+=(s,e)=>{
@@ -227,14 +243,15 @@ static partial class Winterlight {
             }
         }
         var musicRows=basic.Controls.Cast<Control>().Where(c=>c.Top>sceneRows["snowCover"][1].Top+36).ToArray();
-        bool compact=false;
+        int musicUp=0,snowUp=0;
         Action swap=()=>{
-            if(compact!=(selector.Value==1)){
-                compact=selector.Value==1;
-                foreach(var c in musicRows)c.Top+=compact?-40:40;
-            }
+            // the camp hides one row, the fireside keeps only the snowfall
+            int music=new[]{0,40,160}[selector.Value],snow=selector.Value==2?120:0;
+            foreach(var c in musicRows)c.Top+=musicUp-music;
+            foreach(var c in snowRow)c.Top+=snowUp-snow;
+            musicUp=music;snowUp=snow;
             foreach(var pair in sceneRows)foreach(var control in pair.Value)
-                control.Visible=(pair.Key=="campers"||pair.Key=="campDog"||pair.Key=="squirrels")== (selector.Value==1);
+                control.Visible=selector.Value!=2&&(pair.Key=="campers"||pair.Key=="campDog"||pair.Key=="squirrels")== (selector.Value==1);
         };
         selector.ValueChanged+=(s,e)=>swap();
         swap();

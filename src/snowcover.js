@@ -23,7 +23,7 @@ export function buildSnowCover({ mat, material, rawId, base, roads, obstacles, s
   // only the obstacles near a point matter: bucket them once
   const CELL = 40, buckets = new Map();
   for (const o of obstacles) {
-    const reach = (o.k === 'c' ? o.r : Math.hypot(o.hw, o.hd)) + 14;
+    const reach = (o.k === 'c' ? o.r : Math.hypot(o.hw, o.hd)) + 15;
     for (let i = Math.floor((o.x - reach) / CELL); i <= Math.floor((o.x + reach) / CELL); i++)
       for (let j = Math.floor((o.y - reach) / CELL); j <= Math.floor((o.y + reach) / CELL); j++) {
         const key = i + ',' + j;
@@ -45,7 +45,9 @@ export function buildSnowCover({ mat, material, rawId, base, roads, obstacles, s
     const onPath = sstep(-2.5, 2.5, inside);
     const open = Math.max(0.9, 2.7 + big * 6.4 + small * 2.4);
     const path = Math.max(0.35, 0.85 + big * 0.7 + small * 0.9);
-    let h = open + (path - open) * onPath;
+    // long low dunes combed by the wind across the open ground
+    const dune = fbm(x * 0.018 + y * 0.012 + 5.0, y * 0.062 - x * 0.02 + 1.0, 2);
+    let h = open + (path - open) * onPath + Math.max(0, dune - 0.42) * 7.5 * (1 - onPath);
     // shovelled banks along the edges of the paths
     if (inside < 0) h += 1.7 * Math.exp(-(((-inside - 3.2) / 2.4) ** 2)) * Math.max(0, 0.7 + small * 2.0);
 
@@ -53,13 +55,16 @@ export function buildSnowCover({ mat, material, rawId, base, roads, obstacles, s
     let drift = 0;
     for (const o of buckets.get(Math.floor(x / CELL) + ',' + Math.floor(y / CELL)) ?? []) {
       const sd = distTo(o, x, y);
-      if (sd > 12) continue;
+      if (sd > 14) continue;
       const yard = o.label === 'courtyard';
       if (o.k === 'b' && !yard && o.label !== 'bench' && sd < -1.3) return 0; // under a roof
-      const heap = 0.25 + 1.5 * fbm(x * 0.075 + o.x, y * 0.075 + o.y, 2);
-      const lee = x > o.x ? 1.25 : 0.85;
-      const amp = o.k === 'c' || o.label === 'bench' ? 1.6 : 4.4;
-      drift = Math.max(drift, amp * heap * lee * Math.exp(-Math.abs(yard ? sd : Math.max(sd, 0)) / 3.4));
+      // a soft slope that meets the wall high and runs out long on the lee side
+      const heap = 0.2 + 1.55 * fbm(x * 0.06 + o.x, y * 0.06 + o.y, 2);
+      const lee = x > o.x ? 1.25 : 0.8;
+      const small = o.k === 'c' || o.label === 'bench';
+      const reach = (small ? 5 : 11.5) * (0.7 + 0.4 * lee);
+      const t = Math.max(0, 1 - Math.abs(yard ? sd : Math.max(sd, 0)) / reach);
+      drift = Math.max(drift, (small ? 1.6 : 4.4) * heap * lee * t * t * (2.1 - 1.1 * t));
     }
     h += drift * (1 - 0.45 * onPath);
 
@@ -139,7 +144,7 @@ export function buildSnowCover({ mat, material, rawId, base, roads, obstacles, s
 
   const stamp = (x, y, yaw, size) => {
     const fx = Math.sin(yaw), fy = -Math.cos(yaw);
-    const rl = 1.7 * size, rw = 1.15 * size;
+    const rl = 2.3 * size, rw = 1.35 * size;
     const i0 = Math.max(0, Math.floor((x - rl - X0) / TEXEL)), i1 = Math.min(w - 1, Math.ceil((x + rl - X0) / TEXEL));
     const j0 = Math.max(0, Math.floor((y - rl - Y0) / TEXEL)), j1 = Math.min(ht - 1, Math.ceil((y + rl - Y0) / TEXEL));
     for (let j = j0; j <= j1; j++)
@@ -147,7 +152,7 @@ export function buildSnowCover({ mat, material, rawId, base, roads, obstacles, s
         const dx = X0 + (i + 0.5) * TEXEL - x, dy = Y0 + (j + 0.5) * TEXEL - y;
         const r = Math.hypot((dx * fx + dy * fy) / rl, (dy * fx - dx * fy) / rw);
         if (r >= 1) continue;
-        const v = Math.round(255 * Math.min(1, (1 - r) * 2.4));
+        const v = Math.round(255 * Math.min(1, (1 - r) * 1.9));
         const k = j * w + i;
         if (v <= data[k]) continue;
         if (left[k] <= 0) pressed.push(k);

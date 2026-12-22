@@ -114,3 +114,15 @@ Verified the signed APK and home wallpaper setup on Android 14.
 ## Android 1.3.1 · Installed version
 
 Show the installed version in the settings header so users can verify an update.
+
+## 3.0.0 · Storybook redesign and Fireside
+
+- Repainted the village and camp: storybook colors, moonlit sky and clouds, mountains, new trees and snow, varied houses, new faces and clothing, redrawn cars and logs. Replaced the synthesized music with nine public-domain choral recordings. DESIGN.md describes the system.
+- Added Fireside, a log cabin interior with its own renderer, baked light and a ray-marched fire. Zooming out shows the whole furnished room.
+- Measured Fireside at 1080p on a Radeon RX 6600: about 8 ms per frame on Balanced, close up and zoomed out. At 3440×1440 on Ultra: Fireside 12 ms, camp 14 ms (16 before), village 18 ms (13 before). Checked in Lively’s own player and as the installed wallpaper.
+
+## Android 1.4.0 · Fireside
+
+- Added the Fireside view and current artwork for all scenes.
+- Loading time no longer counts toward Rest after, whose default is now While visible. A failed 3D start is tried again on later visits and after a settings change. Before, slow phones could stay on still artwork.
+- Ran the packaged page in desktop Chrome at phone size: all three scenes became ready, moved, paused and resumed. Built with lint. Not yet run on a phone or emulator.

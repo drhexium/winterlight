@@ -1,8 +1,8 @@
 # Winterlight
 
-Two winter scenes in real time. Follow the skaters through the Alpine village or join friends around a campfire among the firs. Both scenes run in a WebGL 2 browser and as Windows live wallpapers through Lively. Android has a standalone live wallpaper app.
+Three winter scenes in real time. Follow the skaters through the Alpine village, join friends around a campfire among the firs or settle into an armchair by the hearth on Christmas Eve. All three run in a WebGL 2 browser and as Windows live wallpapers through Lively. Android has a standalone live wallpaper app; the released version has the first two.
 
-**[Explore Forest camp](https://drhexium.github.io/winterlight/?scene=camp)** · **[Explore the village](https://drhexium.github.io/winterlight/)** · **[Download for Android](https://github.com/drhexium/winterlight/releases/download/android-v1.3.1/Winterlight.apk)** · **[Download for Windows](https://github.com/drhexium/winterlight/releases/latest)** · [Build instructions](#build-and-verification)
+**[Explore Forest camp](https://drhexium.github.io/winterlight/?scene=camp)** · **[Explore the village](https://drhexium.github.io/winterlight/)** · **[Sit by the fire](https://drhexium.github.io/winterlight/?scene=fireside)** · **[Download for Android](https://github.com/drhexium/winterlight/releases/download/android-v1.3.1/Winterlight.apk)** · **[Download for Windows](https://github.com/drhexium/winterlight/releases/latest)** · [Build instructions](#build-and-verification)
 
 [![Friends by the fire with three expedition vehicles beneath the moon](docs/camp.png)](https://drhexium.github.io/winterlight/?scene=camp)
 
@@ -16,11 +16,13 @@ By default, the regular home screen animates for 20 seconds on return or touch. 
 
 ## Switching scenes
 
-Open **Start → Winterlight Settings → Basic → Scene** and slide right to **Forest camp** or left to **Village**. In the browser, use the **Scene** dropdown under **Basic**. Use `index.html?scene=camp` to open the camp directly, or `index.html?scene=camp&campers=6&ui=0` for a clean preview. Press **H** for settings.
+Open **Start → Winterlight Settings → Basic → Scene** and slide from **Village** through **Forest camp** to **Fireside**. In the browser, use the **Scene** dropdown under **Basic**. Use `index.html?scene=camp` to open the camp directly, or `index.html?scene=camp&campers=6&ui=0` for a clean preview. Press **H** for settings.
 
 Each scene has its own starting camera and human population. Choose 0–9 campers or 0–48 villagers. Forest camp has its own controls for one optional dog and up to three squirrels. It has no cats. Try `index.html?scene=camp&campDog=0&squirrels=2`. Snowfall, soft focus, camera adjustments, quality, clock and music are shared. Use **Advanced → Reset camera** to see the intended framing if you previously changed zoom or pan. The forest camp includes three original expedition vehicles, dome tents, a canvas shelter, a camp kitchen and a fire with drifting smoke and sparks.
 
-[Watch the 12-second camp preview](https://github.com/drhexium/winterlight/releases/download/v2.5.0/camp.mp4)
+**Fireside** opens with `index.html?scene=fireside`: a log cabin with a slow fire in a stone hearth, stockings under a garland, a lit tree and snow falling behind frosted panes. Scroll out to see the whole room: sofa, rocking chair, bookcase, gingerbread house, a chandelier and a grandfather clock that shows the scene's hour. Click the fire to stoke it, the tree or wreath to switch the lights, the window for a flurry. The hour changes the light outside. **Snowfall**, **Soft focus**, the lighting sliders and quality apply here too.
+
+![A stone fireplace with stockings, a Christmas tree and a snowy window](docs/fireside.png)
 
 [![Winterlight at night with a Christmas market, skating pond and illuminated tree](docs/preview.png)](https://drhexium.github.io/winterlight/)
 
@@ -80,7 +82,7 @@ Press **7** for a [close-up of Merchant Row](proofs/shops.mp4). Six villagers vi
 
 ## Snow and music
 
-**Carols** plays instrumental arrangements of Silent Night, Deck the Halls and We Wish You a Merry Christmas in a loop. The music is synthesized locally in stereo with bowed strings, flute, harp, celesta and bells. [Listen to a 36-second sampler](https://github.com/drhexium/winterlight/releases/download/v2.2.0/carols.mp3). It starts off. Use its own volume slider or bookmark `index.html?music=1&volume=32`. Some browsers require a click before playing. Music pauses with the wallpaper. **Effects** controls interactive sounds independently.
+**Carols** plays nine choral recordings by the U.S. Air Force Band's Singing Sergeants and the U.S. Army Band chorus: Silent Night, O Tannenbaum, O Little Town of Bethlehem, Hark! The Herald Angels Sing, Lo, How a Rose, Good King Wenceslas, It Came Upon a Midnight Clear, Deck the Halls and I Saw Three Ships with O Come, All Ye Faithful. They run about 16 minutes, then repeat, and play offline from the `carols` folder. The recordings are in the public domain; see [the credits](carols/CREDITS.txt). It starts off. Use its own volume slider or bookmark `index.html?music=1&volume=32`. Some browsers require a click before playing. Music pauses with the wallpaper. **Effects** controls interactive sounds independently.
 
 The snow control goes from clear skies to [heavy snow](proofs/blizzard.png). 100% matches the earlier 30% particle density, 220% is the default, 333% approximates the previous maximum and 1100% reaches 3.3 times that maximum. Set snow to zero to see the [clear skating pond](proofs/clear-ice.png).
 
@@ -106,5 +108,5 @@ Run `npm ci` and `npm run build` here after editing src. The checked-in bundle r
 
 At 1× the renderer uses the display resolution. Auto aims for a 960×540 grid at 16:9. It expands the visible world at wider aspect ratios using whole-pixel scaling. This is a continuously simulated 3D scene. The six-second preview is an excerpt. The camera and object motion can change the coverage of single pixels.
 
-The scripts in proofs require playwright-core and Chrome. streets.cjs exercises the sliders and runs two simulated minutes at maximum population. winter.cjs checks the music signal, pause and resume, pet behavior, child runs, and snow density. music.cjs renders three 12-second excerpts. Both music.cjs and movie.cjs use FFmpeg. Pass --shops to capture Merchant Row. lively.cjs uses the executable specified by LIVELY_PLAYER. The 30-second browser sample in [warmed.json](proofs/warmed.json) counts rendered animation ticks at 960×540 after five seconds of warm-up. It does not establish sustained performance on another display or a one-hour memory baseline for this build.
+The scripts in proofs require playwright-core and Chrome. streets.cjs exercises the sliders and runs two simulated minutes at maximum population. winter.cjs checks the music signal, pause and resume, pet behavior, child runs, and snow density. music.cjs plays all nine carols and measures their loudness. Both music.cjs and movie.cjs use FFmpeg. Pass --shops to capture Merchant Row. lively.cjs uses the executable specified by LIVELY_PLAYER. The 30-second browser sample in [warmed.json](proofs/warmed.json) counts rendered animation ticks at 960×540 after five seconds of warm-up. It does not establish sustained performance on another display or a one-hour memory baseline for this build.
 

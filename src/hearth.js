@@ -58,6 +58,10 @@ export function fire(root, mat, fireY) {
  float opacity=smoothstep(.19,.49,heat)*.68*(1.-smoothstep(15.,20.,p.z));
  vec3 c=mix(vec3(1.25,.04,.003),vec3(2.3,.57,.021),smoothstep(.2,.62,heat));
  c=mix(c,vec3(3.,2.05,.64),smoothstep(.45,.88,heat));
+ float tone=smoothstep(.34,.40,heat)*.5+smoothstep(.64,.70,heat)*.5;
+ c=mix(vec3(1.05,.16,.03),vec3(2.0,.62,.04),clamp(tone*2.,0.,1.));
+ c=mix(c,vec3(2.7,1.85,.62),clamp(tone*2.-1.,0.,1.));
+ opacity=smoothstep(.20,.30,heat)*.74*(1.-smoothstep(15.,20.,p.z));
  gl_FragColor=vec4(c,opacity);
  }`,
   });

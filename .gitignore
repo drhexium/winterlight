@@ -8,3 +8,4 @@ proofs/*
 !proofs/*.cjs
 !proofs/SettingsTest.cs
 !proofs/compare.html
+*.apk

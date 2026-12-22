@@ -1,6 +1,6 @@
 {
   "title": "Winterlight",
-  "description": "A snowy Alpine village and a moonlit forest camp with three expedition 4×4s.",
+  "description": "A snowy Alpine village, a moonlit forest camp with three expedition 4×4s and a log fire on Christmas Eve.",
   "preview": "thumb.png",
   "type": "web",
   "file": "wallpaper.html",
@@ -8,10 +8,10 @@
     "properties": {
       "scene": {
         "type": "slider",
-        "text": "Scene · 0 Village, 1 Forest camp",
+        "text": "Scene · 0 Village, 1 Forest camp, 2 Fireside",
         "value": 0,
         "min": 0,
-        "max": 1,
+        "max": 2,
         "step": 1,
         "index": 0,
         "order": 0

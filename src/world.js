@@ -3,29 +3,34 @@ import * as THREE from 'three';
 import { grade,buildEisbach } from './eisbach.js';
 import { buildSnowCover } from './snowcover.js';
 import {
-  B, Ctx, M, box, sph, cyl, conebt, blade, snowDome, snowRidge, rnd, rr, fbm, ridgeFbm, sstep,
+  B, Ctx, M, box, sph, cyl, conebt, snowDome, snowRidge, rnd, rr, fbm, ridgeFbm, sstep,
   packId, flatDisc, ovalBerm, DEG,
 } from './core.js';
 import {
-  MA, house, stall, STALL_THEMES, church, pine, gifts, festoon,
+  MA, house, stall, STALL_THEMES, church, gifts, festoon,
   snowman, lamp, barrel, bench, pondArch,
-  buildSpruceGeometry, buildBirchGeometry, buildLarchGeometry, buildOutcropGeometry,
+  buildOutcropGeometry,
   boulderCluster, splitRailFence,
   dwarfPine, villageSignpost,
   rathaus, bandstand, watermill, buildWaterwheelGeometry,
   stoneBridge, rowBuildings, lCornerBuilding, balconyChalet,
-  blacksmithForge, warmingLodge, woodshed, alleyLantern, watchtower,
+  blacksmithForge, warmingLodge, woodshed, alleyLantern, crookLantern, watchtower,
 } from './models.js';
+import { pine, buildSpruceGeometry, buildBirchGeometry, buildLarchGeometry } from './trees.js';
+import { range, addRange } from './mountains.js';
 import {shopDoor, startVisit, visitShop, walks} from './street.js';
 import { makePerson, makeSkater, stepSkaters, makePet } from './people.js';
-import { snowPoints, smokePoints, burstPoints, skateTrails } from './render.js';
+import { snowPoints, smokePoints, burstPoints, skateTrails, mistVeils } from './render.js';
 
-function horn(th, center, halfW, h) {
-  let d = Math.abs(th - center);
-  if (d > Math.PI) d = Math.PI * 2 - d;
-  if (d >= halfW) return 0;
-  return h * Math.pow(1 - d / halfW, 1.32);
-}
+/* The range behind the town. Seen from the square, the horn stands left of the church and the moon rises in the gap beside it. */
+const alps = range([
+  [[-1520, 860, 190], [-1330, 1060, 140], [-1130, 1190, 226], [-930, 1330, 150], [-700, 1440, 104], [-470, 1340, 178], [-350, 1330, 160],
+    [-185, 1235, 292], [-10, 1350, 164], [90, 1390, 186], [250, 1430, 128], [430, 1330, 206], [570, 1390, 146], [735, 1235, 258], [920, 1330, 152],
+    [1110, 1190, 214], [1330, 1040, 142], [1540, 800, 200], [1640, 420, 150], [1680, 40, 206], [1600, -420, 140], [1420, -860, 176], [1080, -1240, 116],
+    [640, -1490, 118], [120, -1640, 60], [-420, -1580, 80], [-880, -1370, 136], [-1300, -960, 182], [-1580, -470, 150], [-1690, 60, 208], [-1640, 500, 150], [-1520, 860, 190]],
+  [[-1300, 1690, 196], [-1040, 1820, 150], [-800, 1900, 176], [-610, 1880, 138], [-330, 1930, 196], [-60, 1930, 164], [240, 1890, 214], [560, 1920, 160], [900, 1830, 208], [1240, 1700, 170]],
+]);
+
 
 // A shared sampled channel drives the water, carved bed and navigation clearance.
 export const STREAM_IN = [
@@ -96,30 +101,9 @@ function hillside(x, y) {
 
     const r = Math.hypot(x * 0.90, y);
     if (r > 560 && outD > 130) {
-      const mT = sstep(560, 1240, r) * sstep(130, 340, outD);
-      const farT = sstep(920, 1680, r);
-      const ridge1 = ridgeFbm(x * 0.0020 + 2.3, y * 0.0020 + 5.1, 5);
-      const ridge2 = ridgeFbm(x * 0.0048 + 8.7, y * 0.0048 + 3.2, 4);
-      const gully = fbm(x * 0.0032 + 11.2, y * 0.0032 + 6.4, 3);
-
-      const peaks =
-          horn(th,  1.80, 0.28, 1.02)
-        + horn(th,  1.28, 0.26, 0.96)
-        + horn(th,  0.82, 0.30, 1.08)
-        + horn(th,  0.34, 0.32, 0.86)
-        + horn(th, -0.22, 0.34, 0.76)
-        + horn(th,  2.66, 0.28, 0.86)
-        + horn(th,  3.08, 0.34, 0.80)
-        + horn(th, -2.52, 0.38, 0.70)
-        + horn(th, -0.72, 0.38, 0.72)
-        + horn(th, -1.57, 0.50, 0.46);
-
-      const baseMtn = (36 + 108 * ridge1 + 42 * ridge2 - 18 * gully) * (0.45 + 0.76 * peaks);
-      const highRange = (36 + 72 * ridge1) * farT * (0.48 + 0.56 * northBias);
-      // A broken limestone summit and its lower shoulder behind the town.
-      const crest=horn(th,1.56,0.185,132)+horn(th,1.43,0.11,64)+horn(th,1.05,0.24,125);
-      z+=crest*mT*(0.66+0.41*ridge2);
-      z += 0.78 * (baseMtn * mT + highRange) * (0.42 + 0.58 * valleyCut);
+      const rise = alps(x, y) * sstep(560, 900, r) * (0.3 + 0.7 * valleyCut);
+      const k = Math.max(0, 14 - Math.abs(rise - z)) / 14; // the foothills lean into the first slopes
+      z = Math.max(z, rise) + k * k * 3.5;
     }
   }
 
@@ -168,7 +152,7 @@ export function buildTerrain(height=terrainZ) {
   const zi = (i, j) => j * (N + 1) + i;
   for (let j = 0; j <= N; j++) {
     for (let i = 0; i <= N; i++) {
-      Z[zi(i, j)] = height(coords[i], coords[j]);
+      Z[zi(i, j)] = Math.hypot(coords[i], coords[j]) > 800 ? 0 : height(coords[i], coords[j]); // beyond, the range has its own mesh
     }
   }
 
@@ -214,7 +198,7 @@ export function buildTerrain(height=terrainZ) {
     fnx /= fl; fny /= fl; fnz /= fl;
     if (fnz < 0) { fnx = -fnx; fny = -fny; fnz = -fnz; }
 
-    const isAlpine = r > 560 && zc > 36;
+    const isAlpine = r > 560;
     const mat = isAlpine ? mSnow : (zc > 6 ? drift : gr);
     const id = isAlpine ? mtnId : grId;
 
@@ -239,6 +223,7 @@ export function buildTerrain(height=terrainZ) {
     for (let i = 0; i < N; i++) {
       const cx = (coords[i] + coords[i + 1]) * 0.5;
       const cy = (coords[j] + coords[j + 1]) * 0.5;
+      if (Math.hypot(cx, cy) > 725) continue; // the range takes over
       if (cx * cy >= 0) {
         emitTri(i, j, i + 1, j, i, j + 1);
         emitTri(i + 1, j, i + 1, j + 1, i, j + 1);
@@ -248,6 +233,9 @@ export function buildTerrain(height=terrainZ) {
       }
     }
   }
+  // The range is indexed; the valley floor was written as plain triangles
+  for (let i = 0; i < b.m.length; i++) b.indices.push(i);
+  addRange(b, height, mSnow);
   return b;
 }
 
@@ -667,7 +655,11 @@ export function buildWorld(mat) {
   P((c) => pine(c, { H: 104, R: 32, tiers: 10, xmas: true, seed: 3 }), tx, ty, 0.2, 0, 0.96, { kind: 'tree', label: 'Grand Christmas Tree', pos: [tx, ty, 58] });
   P((c) => gifts(c), tx, ty, 0.2, 0, 0.85, { kind: 'gifts', label: 'Wrapped Presents', pos: [tx, ty - 14, 10] });
   addCircleObs(tx, ty, 24.5, 'xmas-tree');
-  lightPools.push([tx, ty - 4, 4, 64, 9]);
+  lightPools.push([tx, ty - 4, 4, 64, 9, 42]);
+  // the snowman's own lantern post, in front of him where its light falls on his face
+  P(crookLantern, 15, -5, 0.2, 0.35, 1, { kind: 'lamp', label: 'Snowman Lantern', pos: [15, -5, 16] });
+  addCircleObs(15, -5, 2.6, 'lamp');
+  lightPools.push([21, -9, 15, 44, 12, 15], [34, -14, 22, 42, 12, 25]); // and the lantern in his hand
 
   // M1: Alte Mühle Watermill right on the Eisbach inlet feeding the Market Skating Pond (-143, +50)!
   const mill = P(
@@ -862,7 +854,7 @@ export function buildWorld(mat) {
     P(lamp, x, y, 0, 0, 0.84, { kind: 'lamp', k, label: 'Street Lantern', pos: [x, y, 30] });
     addCircleObs(x, y, 2.8, 'street-lamp');
     lampTops.push([x, y, 30+grade(y)]);
-    if (lightPools.length < 56) lightPools.push([x, y, 2, 36, 12]);
+    if (lightPools.length < 56) lightPools.push([x, y, 2, 36, 12, 31.5]);
   });
 
   // Curb-placed Wrought-Iron Lanterns along the Wide 15-16u Side Alleys (keeping alley lanes unobstructed!)
@@ -873,7 +865,7 @@ export function buildWorld(mat) {
   ALLEY_LAMPS.forEach(([x, y], k) => {
     P(alleyLantern, x, y, 0, 0, 0.94, { kind: 'lamp', k: 100 + k, label: 'Alleyway Lantern', pos: [x, y, 21] });
     addCircleObs(x, y, 2.1, 'alley-lamp');
-    if (lightPools.length < 63) lightPools.push([x, y, 2, 28, 12]);
+    if (lightPools.length < 63) lightPools.push([x, y, 2, 28, 12, 17.5]);
   });
 
   // Organic, Asymmetric Town Trees (cleared front sightlines into BOTH the Ice Skating Pond and Southern Market Plaza!)
@@ -954,7 +946,9 @@ export function buildWorld(mat) {
   addBlocks(root,sm,135);
 
   /* ---------- 9. Diverse Alpine Forest Ecosystem, Meadow Glades & Granite Rock Outcrops ---------- */
-  const spruceGeos = [0, 1, 2, 3].map((v) => buildSpruceGeometry(B, v));
+  // bare-trunked pines (2) read as palms from the square, so another spruce takes their place
+  const KIND = [0, 1, 4, 3];
+  const spruceGeos = KIND.map((v) => buildSpruceGeometry(B, v));
   const birchGeo = buildBirchGeometry(B);
   const larchGeo = buildLarchGeometry(B);
   const outcropGeo = buildOutcropGeometry(B);
@@ -1072,7 +1066,7 @@ export function buildWorld(mat) {
     } else if (altNorm > 0.42 && pick < 0.48) {
       v = 1; // Snow-laden subalpine firs thrive on higher slopes!
     } else if (altNorm < 0.55 && pick < 0.22) {
-      v = 2; // Old-growth forked Scots pines mix subtly through lower & mid woodland!
+      v = 2; // a broader spruce mixes subtly through lower & mid woodland
     } else if (pick < 0.22) {
       v = 1;
     } else if (pick > 0.86) {
@@ -1120,26 +1114,10 @@ export function buildWorld(mat) {
 
   // Outer woods occupy a few dozen pixels per tree. A fixed world-space
   // boundary keeps their silhouettes stable even when the camera moves.
-  const ridgeline=spruceGeos.map((_,variant)=>{
-    const b=new B();
-    const foliage=[MA.spruceDark,MA.firBlue,MA.pineOlive,MA.spruceA][variant];
-    b.add(conebt([0,0,0],[0,0,.91],.042,.009,5),MA.wood,1);
-    // a dark core plus tiers of pointed boughs that catch the snow
-    b.add(conebt([0,0,.16],[0,0,1],(variant===0?.11:.14),.006,6),foliage,1);
-    for(let i=0;i<5;i++){
-      const z=.20+i*.17+(variant===2?.04:0);
-      const r=(.30-i*.046)*(variant===0?.8:1);
-      for(let k=0;k<6;k++){
-        const a=k*1.0472+i*.62+variant;
-        const reach=r*(k%2?.84:1.08);
-        b.add(blade([0,0,z+.075],[Math.cos(a)*reach,Math.sin(a)*reach,z-.055-(k%2?0:.02)],r*.34),foliage,1);
-      }
-    }
-    return b.geometry();
-  });
+  const ridgeline=KIND.map(v=>buildSpruceGeometry(B,v,0));
   const birchLite=buildBirchGeometry(B,true), larchLite=buildLarchGeometry(B,true);
   const woods=[];
-  const compactSpruce=spruceGeos.map((_,v)=>buildSpruceGeometry(B,v,true));
+  const compactSpruce=KIND.map(v=>buildSpruceGeometry(B,v,1));
   let poseRate=60;
   const eye=new THREE.Vector3();
   function detail(camera,profile){
@@ -1204,6 +1182,8 @@ export function buildWorld(mat) {
   /* ---------- Bind 64 Dynamic Light Pools ---------- */
   const nlp = Math.min(64, lightPools.length);
   mat.uniforms.uNLP.value = nlp;
+  // Where each lamp really glows, for the light hanging in the air around it
+  const airLamps = lightPools.slice(0, nlp).map(([x, y, z, , , top]) => new THREE.Vector3(x, y, (top ?? z + 9) + grade(y)));
   for (let i = 0; i < nlp; i++) {
     const [x, y, z, rad, grp] = lightPools[i];
     mat.uniforms.uLP.value[i].set(x, y, z+grade(y), rad);
@@ -1585,6 +1565,15 @@ export function buildWorld(mat) {
   smoke.layers.set(1);
   root.add(smoke);
 
+  // Mist pooled along the treeline and in the folds of the valley, clear of the square itself
+  const mist = mistVeils(Array.from({ length: 26 }, (_, i) => {
+    const a = 0.10 + (i + 0.5) / 26 * 2.94 + 0.11 * Math.sin(i * 5.1);
+    const d = 335 + (i * 0.618 % 1) * 400;
+    const x = d * 1.15 * Math.cos(a), y = d * Math.sin(a);
+    return [x, y, terrainZ(x, y) - 5, 150 + 90 * (i * 0.37 % 1), 30 + 26 * (i * 0.73 % 1), 0.8 + 0.3 * (i * 0.41 % 1)];
+  }));
+  root.add(mist);
+
 
 
   const bursts = burstPoints(180);
@@ -1932,6 +1921,8 @@ export function buildWorld(mat) {
   }
 
   return {
+    airLamps,
+    mist,
     root, snow, smoke, bursts, iceTrails, detail, update, warmup, reactions, actorMap, setSnow,
     setPopulation, auditState: { doors, get skaters(){return activeIce}, landActors, obstacles, pondBounds, pushOutObstacles, findPath },
     landmarks: {

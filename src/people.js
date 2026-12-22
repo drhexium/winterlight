@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { B, box, sph, cyl, conebt, allocObj, packId, rnd } from './core.js';
+import { B, M, box, sph, cyl, conebt, allocObj, packId, rnd } from './core.js';
 import { MA, cm } from './models.js';
 
 const mk = (b, mat) => {
@@ -28,6 +28,71 @@ function placeBoot(leg,back,drop,roll){
   leg.ankle.rotation.x=roll-hip-knee;
 }
 
+/* ---------------- wardrobe: who each villager is ---------------- */
+const skinTones = [
+  ['#8e5444', '#bd7c60', '#e4ac8a', '#f8cfb0'],
+  ['#96604a', '#c48a68', '#eab896', '#fadbc0'],
+  ['#8a4e40', '#b87460', '#dc9e84', '#f2c2a6'],
+];
+const HAIR = ['#2a1c16', '#4a2c1a', '#7a4422', '#c4984c', '#1a1416', '#9a4420', '#8a6a44', '#5c3a26'];
+const PANTS = ['#2a3458', '#38343c', '#503c2c', '#424a34', '#242430', '#4a4e62'];
+
+// top: parka | overcoat | puffer | sweater | jacket (men), coat | cape | skirt | puffer (women)
+const MEN = [
+  { top: 'parka', hat: 'beanie', hair: 'short' },
+  { top: 'overcoat', hat: 'felt', hair: 'short' },
+  { top: 'puffer', hat: 'none', hair: 'short' },
+  { top: 'sweater', hat: 'flatcap', hair: 'short' },
+  { top: 'overcoat', hat: 'flatcap', hair: 'bald', elder: true, glasses: true, moustache: true },
+  { top: 'jacket', hat: 'trapper', hair: 'short' },
+  { top: 'sweater', hat: 'none', hair: 'curly' },
+  { top: 'parka', hat: 'flatcap', hair: 'short', glasses: true },
+];
+const WOMEN = [
+  { top: 'coat', hat: 'beret', hair: 'long' },
+  { top: 'puffer', hat: 'pom', hair: 'ponytail' },
+  { top: 'skirt', hat: 'pillbox', hair: 'bun' },
+  { top: 'cape', hat: 'muffs', hair: 'braids' },
+  { top: 'coat', hat: 'headscarf', hair: 'bun', elder: true, glasses: true },
+  { top: 'skirt', hat: 'none', hair: 'bob' },
+  { top: 'coat', hat: 'pom', hair: 'curly' },
+  { top: 'cape', hat: 'none', hair: 'long', glasses: true },
+];
+const KIDS = [
+  { boy: true, top: 'parka', hat: 'pom', hair: 'short' },
+  { boy: false, top: 'coat', hat: 'muffs', hair: 'braids' },
+  { boy: true, top: 'puffer', hat: 'trapper', hair: 'curly' },
+  { boy: false, top: 'skirt', hat: 'pom', hair: 'ponytail' },
+];
+let adults = 0, kids = 0, campers = 0;
+
+function persona(o) {
+  // the forest camp is a men's trip, clean-shaven
+  if (o.camper) {
+    const n = campers++;
+    return { ...MEN[n % MEN.length], moustache: false, man: true, n };
+  }
+  if ((o.H ?? 17) < 13) {
+    const n = kids++, k = KIDS[n % KIDS.length];
+    return { ...k, child: true, man: k.boy, n: n + 3 };
+  }
+  const n = adults++, man = n % 2 === 0;
+  return { ...(man ? MEN : WOMEN)[(n >> 1) % 8], man, n };
+}
+
+const torus = (z, r, tube, sy = 0.82, y = 0) => {
+  const g = new THREE.TorusGeometry(r, tube, 4, 14);
+  g.scale(1, sy, 1);
+  g.translate(0, y, z);
+  return g;
+};
+// a round garment section, flattened front to back the way a body is
+const tube = (z0, z1, r0, r1, sy = 0.82) => {
+  const g = conebt([0, 0, z0], [0, 0, z1], r0, r1, 12);
+  g.scale(1, sy, 1);
+  return g;
+};
+
 /* Full multi-joint articulated villager (hips, knees, ankles, chest, head, shoulders, elbows)
  * Local coordinate convention: -Y = forward (face direction), +Z = up, +X = character's left.
  * Rotation around +X: negative swings limb FORWARD (-Y), positive swings limb BACKWARD (+Y).
@@ -36,46 +101,63 @@ function placeBoot(leg,back,drop,roll){
 export function makePerson(mat, o) {
   const s = (o.H ?? 17) / 34;
   const objId = allocObj({ kind: o.skater ? 'skater' : 'person', label: o.skater ? 'Ice Skater' : 'Villager' });
+  const who = persona(o);
+  const { n, man, child, top, elder } = who;
   const coat = cm(o.coat);
   const scarf = cm(o.scarf);
   const hat = cm(o.hat);
-  const hair = cm(o.hair);
-  const pants = cm(o.pants ?? '#28366e');
+  const hairHex = elder ? (man ? '#a8a4ac' : '#d4d0cc') : HAIR[(n * 3 + (n >> 2)) % HAIR.length];
+  const hair = cm(hairHex);
+  const skinI = [0, 1, 0, 2, 1, 0, 2][n % 7];
+  const skin = M('skin' + skinI, skinTones[skinI], { noise: 0.01 });
+  const lip = man ? M('lipM' + skinI, [skinTones[skinI][0], skinTones[skinI][0], skinTones[skinI][1]], { noise: 0 })
+    : M('lipF', ['#6a2a34', '#9a4650', '#c06a6c'], { noise: 0 });
+  const trousers = cm(o.camper ? PANTS[(n + 1) % PANTS.length] : PANTS[(n * 5 + 1) % PANTS.length]);
+  const skirted = top === 'skirt';
+  const pants = skirted ? cm('#2c2430') : trousers;
+  const boots = [MA.woodd, MA.dark, MA.woodd, MA.iron][n % 4];
+  const gloves = man && n % 4 !== 2 ? (n % 3 ? MA.woodd : MA.dark) : scarf;
+  const furTrim = !man || child || top === 'parka';
 
   const root = new THREE.Group();
   const pelvis = new THREE.Group();
   root.add(pelvis);
-  root.scale.setScalar(s);
+  // builds differ: broad, slight, tall, short
+  const wide = [1.04, 0.94, 1.1, 0.98, 1.0, 0.92, 1.06, 0.97, 1.02][(n * 2) % 9] * (man ? 1.02 : 0.97);
+  const tall = child ? 1 : [1.05, 0.98, 1.0, 0.95, 1.02, 1.07, 0.96][n % 7] * (man ? 1.02 : 0.97);
+  root.scale.set(s * wide, s * wide, s * tall);
 
   const hipZ = 14.2;
   const thighLen = 6.6;
   const shinLen = 6.2;
+  const legW = man ? 1 : 0.86;
 
   // 2-joint articulated legs: Hip -> Thigh -> Knee -> Shin -> Ankle/Boot
   const legs = [-1, 1].map((sx, idx) => {
     const hip = new THREE.Group();
-    hip.position.set(sx * 2.15, 0, hipZ);
+    hip.position.set(sx * (man ? 2.15 : 1.9), 0, hipZ);
     hip.add(part(mat, objId, 2 + idx, (add) => {
-      add(sph([0, 0, 0], 2.15, 10), pants);
-      add(conebt([0, 0, 0], [0, 0, -thighLen], 2.25, 1.92, 10), pants);
-      add(sph([0, 0, -thighLen], 1.88, 10), pants);
+      add(sph([0, 0, 0], 2.15 * legW, 6), pants);
+      add(conebt([0, 0, 0], [0, 0, -thighLen], 2.2 * legW, 1.82 * legW, 10), pants);
+      add(sph([0, 0, -thighLen], 1.8 * legW, 6), pants);
     }));
 
     const knee = new THREE.Group();
     knee.position.set(0, 0, -thighLen);
     knee.add(part(mat, objId, 2 + idx, (add) => {
-      add(conebt([0, 0, 0], [0, 0, -shinLen], 1.88, 1.62, 10), pants);
+      add(conebt([0, 0, 0], [0, 0, -shinLen], 1.8 * legW, 1.5 * legW, 10), pants);
     }));
 
     const ankle = new THREE.Group();
     ankle.position.set(0, 0, -shinLen);
     ankle.add(part(mat, objId, 2 + idx, (add) => {
-      const bootMat = o.skater ? MA.cream : MA.iron;
-      add(cyl([0, -0.2, -0.4], 1.68, 1.72, 1.8, 10), bootMat);
-      add(sph([0, -1.15, -1.1], 2.05, 10, [0.92, 1.38, 0.68]), bootMat);
-      if (o.skater) {
-        add(box([0, -1.15, -2.55], [0.55, 6.4, 0.85]), MA.iceline);
-      }
+      const bootMat = o.skater ? (man ? MA.dark : MA.cream) : boots;
+      const tallBoot = !man && !o.skater;
+      add(cyl([0, -0.2, tallBoot ? 0.5 : -0.4], 1.62 * legW, 1.66 * legW, tallBoot ? 3.6 : 1.8, 10), bootMat);
+      if (furTrim && !man) add(cyl([0, -0.2, 2.4], 1.9 * legW, 1.9 * legW, 0.6, 10), MA.foam);
+      else add(cyl([0, -0.2, 0.6], 1.82, 1.82, 0.45, 10), bootMat);
+      add(sph([0, -1.15, -1.15], 1.9 * legW, 6, [0.95, 1.45, 0.66]), bootMat);
+      if (o.skater) add(box([0, -1.15, -2.55], [0.55, 6.4, 0.85]), MA.iceline);
     }));
 
     knee.add(ankle);
@@ -87,44 +169,187 @@ export function makePerson(mat, o) {
   // Upper torso / chest group (counter-rotates naturally against pelvis!)
   const chest = new THREE.Group();
   chest.position.set(0, 0, hipZ);
-  const long = o.long !== false;
-  const botR = long ? 5.45 : 4.85;
   chest.add(part(mat, objId, 1, (add) => {
-    // Hip-length winter jacket / parka so upper thigh & knee articulation stay clearly visible!
-    add(conebt([0, 0, long ? -1.15 : -0.2], [0, 0, 11.8], botR, 4.35, 14), coat);
-    add(sph([0, 0, 11.3], 4.45, 12, [1.14, 0.95, 0.56]), coat);
-    if (long) add(cyl([0, 0, -1.0], 5.58, 5.42, 1.15, 14), MA.foam);
-    // Snug knitted scarf + draped tail
-    add(cyl([0, 0, 12.7], 4.45, 4.45, 2.6, 14), scarf);
-    add(conebt([1.75, -3.65, 12.0], [2.45, -4.65, 5.0], 1.22, 1.02, 8), scarf);
+    let front; // distance from the spine to the front of the garment at mid chest
+    if (man) {
+      const long = top === 'overcoat' && !o.skater;
+      const hem = long ? -4.6 : top === 'sweater' ? 0.2 : -1.0;
+      add(tube(hem, 3.0, long ? 5.1 : 4.15, 3.95), coat);
+      add(tube(3.0, 9.0, 3.95, 4.65), coat);
+      add(tube(9.0, 11.6, 4.65, 4.2), coat);
+      add(sph([0, 0, 10.9], 4.2, 10, [1.2, 0.82, 0.42]), coat);
+      front = 3.55;
+      if (hem > -0.5) add(tube(-1.1, 1.2, 3.9, 3.95), trousers);
+      if (top === 'overcoat') {
+        // notched lapels over a shirt front, two rows of buttons
+        add(conebt([0, -3.45, 7.0], [0, -3.75, 11.4], 0.2, 1.25, 6), MA.cream);
+        for (const d of [-1, 1]) {
+          add(conebt([d * 0.3, -3.75, 6.8], [d * 2.0, -3.55, 11.0], 0.25, 0.62, 5), coat);
+          for (const z of [1.4, 3.8, 6.0]) add(sph([d * 1.1, -(3.35 + z * 0.05), z], 0.38, 6), MA.dark);
+        }
+      } else if (top === 'puffer') {
+        for (const z of [0.6, 3.2, 5.8, 8.4]) add(torus(z, 4.0 + z * 0.07, 0.62), coat);
+        add(box([0, -4.1, 5.0], [0.3, 0.5, 11.0]), MA.iron);
+      } else if (top === 'sweater') {
+        add(torus(0.5, 4.02, 0.5), scarf);
+        add(torus(8.3, 4.56, 0.34), MA.cream);
+        add(torus(9.8, 4.5, 0.34), MA.cream);
+        for (let k = -3; k <= 3; k++) add(box([k * 1.0, -3.85 + Math.abs(k) * 0.12, 9.05], [0.55, 0.3, 0.55], [0, PI / 4, 0]), scarf);
+      } else {
+        add(box([0, -3.75, 5.2], [0.3, 0.6, 11.4]), MA.iron);
+        for (const d of [-1, 1]) add(box([d * 2.2, -3.35, 2.2], [2.0, 0.45, 0.45]), MA.dark);
+        if (top === 'jacket') { add(torus(3.0, 4.0, 0.42), MA.woodd); add(box([0, -3.55, 3.0], [1.3, 0.5, 1.0]), MA.gold); }
+      }
+    } else {
+      const long = (top === 'coat' || top === 'cape') && !o.skater;
+      const hem = long ? -4.6 : -2.2;
+      if (skirted) {
+        add(tube(-4.6, 2.6, 5.3, 3.35, 0.86), cm(['#8a2c34', '#2c4a6c', '#5a3450', '#3c5c40'][n % 4]));
+        add(tube(2.6, 8.8, 3.25, 3.85), coat);
+      } else {
+        add(tube(hem, 3.4, long ? 5.55 : 4.55, 3.25, 0.86), coat);
+        add(tube(3.4, 8.8, 3.25, 3.85), coat);
+        if (furTrim) add(torus(hem + 0.2, long ? 5.4 : 4.4, 0.5, 0.86), top === 'coat' ? MA.foam : coat);
+      }
+      add(tube(8.8, 11.6, 3.85, 3.4), coat);
+      add(sph([0, 0, 10.9], 3.4, 10, [1.2, 0.86, 0.45]), coat);
+      add(sph([0, -1.3, 8.4], 2.9, 8, [1.12, 0.78, 0.72]), coat);
+      front = 3.2;
+      add(torus(3.5, 3.3, 0.32), top === 'coat' ? MA.woodd : scarf);
+      if (top === 'cape') {
+        add(tube(5.6, 11.8, 5.75, 3.5, 0.84), scarf);
+        add(torus(5.7, 5.6, 0.3, 0.84), MA.cream);
+        add(sph([0, -3.3, 10.4], 0.6, 6), MA.gold);
+      } else if (top === 'puffer') {
+        for (const z of [0.4, 5.6, 8.2]) add(torus(z, z < 2 ? 3.9 : 3.6 + (z - 5) * 0.1, 0.55), coat);
+      } else {
+        for (const z of [5.2, 7.2, 9.2]) add(sph([0.7, -(2.75 + (z - 3.4) * 0.13), z], 0.36, 6), MA.cream);
+      }
+    }
+    add(cyl([0, 0, 12.6], 1.7, 1.55, 2.4, 12), skin);
+    if (top !== 'cape') {
+      add(torus(12.5, 2.3, man ? 0.85 : 1.05, 0.95), scarf);
+      if (n % 3 !== 2 && top !== 'puffer') {
+        // one tail lying flat down the front, or two for a longer knot
+        const side = n % 2 ? 1 : -1;
+        for (const d of man ? [side] : [side, side * 0.35]) {
+          add(box([d * 1.7, -(front + 0.35), 8.95], [1.6, 0.6, 6.7], [-0.05, d * 0.09, 0]), scarf);
+          add(box([d * 1.45, -(front + 0.5), 5.9], [1.7, 0.55, 0.6], [0, d * 0.09, 0]), MA.cream);
+        }
+      }
+    } else add(torus(12.6, 2.0, 0.7, 0.95), MA.foam);
+    if (who.hat === 'none' && top === 'parka') add(sph([0, 2.4, 11.4], 3.1, 8, [1.15, 0.8, 0.75]), coat);
   }));
   pelvis.add(chest);
 
   // Articulated Head group (turns, nods, and looks around independently!)
   const head = new THREE.Group();
-  head.position.set(0, 0, 14.2);
+  head.position.set(0, 0, 13.4);
+  head.scale.setScalar(child ? 0.93 : man ? 0.83 : 0.81);
   head.add(part(mat, objId, 1, (add) => {
-    add(sph([0, 0, 3.2], 4.45, 16), MA.skin);
+    // an oval skull with a jaw that narrows to the chin
+    add(sph([0, 0.15, 4.0], 4.35, 14, [0.97, 1.0, 1.06]), skin);
+    add(sph([0, -0.75, 2.35], 3.55, 13, [child ? 1.0 : man ? 0.98 : 0.9, 0.95, child ? 0.82 : 0.86]), skin);
+    add(sph([0, -2.7, man && !child ? 0.25 : 0.5], man && !child ? 1.15 : 0.9, 6, [man ? 1.35 : 1.0, 0.8, 0.55]), skin);
     for (const sx of [-1, 1]) {
-      add(sph([sx * 1.55, -4.12, 3.5], 0.52, 8), MA.dark);
-      add(sph([sx * 2.32, -3.72, 2.2], 0.62, 8, [1.1, 0.5, 0.8]), MA.blush);
+      add(sph([sx * 1.55, -3.98, 3.85], 0.46, 6, [1.15, 0.5, child ? 0.95 : 0.72]), MA.dark);
+      add(sph([sx * 1.45, -4.22, 4.0], 0.13, 6), MA.cream);
+      add(conebt([sx * 0.75, -4.2, man ? 4.95 : 5.1], [sx * 1.75, -4.16, man ? 5.12 : 5.32], man ? 0.2 : 0.12, man ? 0.17 : 0.09, 6), hair);
+      add(conebt([sx * 1.75, -4.16, man ? 5.12 : 5.32], [sx * 2.45, -3.85, man ? 4.95 : 5.05], man ? 0.17 : 0.09, 0.06, 6), hair);
+      add(sph([sx * 4.2, 0.2, 3.5], 0.95, 6, [0.42, 0.78, 1.1]), skin);
     }
-    add(sph([0, 1.15, 4.5], 4.68, 14, [1, 0.92, 0.72]), hair);
-    if(o.beard){
-      add(sph([0,-2.14,1.34],3.54,12,[1.02,.66,.68]),hair);
-      add(sph([0,-4.29,2.52],.72,8,[.96,.81,.82]),MA.skin);
-      add(sph([0,-4.42,1.44],.84,8,[1.08,.22,.29]),MA.woodd);
+    add(conebt([0, -4.1, 4.1], [0, -4.72, 2.55], 0.24, child ? 0.34 : man ? 0.52 : 0.4, 8), skin);
+    add(sph([0, -4.55, 2.5], child ? 0.4 : man ? 0.55 : 0.44, 6, [1.15, 0.9, 0.8]), skin);
+    // a relaxed mouth, the corners lifted a touch
+    for (const sx of [-1, 1]) add(conebt([0, -4.1, 1.2], [sx * (man ? 0.95 : 0.8), -3.92, 1.44], man ? 0.14 : 0.17, 0.06, 6), lip);
+    if (!man) add(sph([0, -3.98, 0.98], 0.42, 6, [1.4, 0.5, 0.45]), lip);
+    if (who.moustache) for (const sx of [-1, 1]) add(sph([sx * 0.8, -4.3, 1.75], 0.75, 6, [1.45, 0.55, 0.48]), hair);
+    if (who.glasses) {
+      for (const sx of [-1, 1]) {
+        const ring = new THREE.TorusGeometry(0.92, 0.13, 4, 12);
+        ring.rotateX(PI / 2);
+        ring.translate(sx * 1.55, -4.55, 3.8);
+        add(ring, MA.iron);
+        add(conebt([sx * 2.45, -4.5, 4.0], [sx * 4.3, 0, 4.0], 0.13, 0.13, 5), MA.iron);
+      }
+      add(conebt([-0.65, -4.62, 4.1], [0.65, -4.62, 4.1], 0.13, 0.13, 5), MA.iron);
     }
-    if(o.camper && o.hatKind!=='cap'){
-      add(sph([0,.52,6],4.81,14,[1,1,.84]),hat);
-      add(cyl([0,.14,4.99],5.02,5.04,1.9,18),scarf);
-    }else if (o.hatKind === 'cap') {
-      add(sph([0, 0.55, 5.4], 4.68, 14, [1, 1, 0.68]), hat);
-      add(sph([0, -3.3, 4.4], 2.75, 10, [1.15, 0.65, 0.22]), hat);
+
+    // ---- hair ----
+    const style = who.hair;
+    if (style === 'bald') {
+      add(sph([0, 1.15, 3.6], 4.25, 10, [1.04, 0.92, 0.7]), hair);
     } else {
-      add(sph([0, 0.45, 5.7], 4.88, 14, [1, 1, 0.80]), hat);
-      add(cyl([0, 0.25, 4.5], 5.0, 5.0, 1.62, 14), MA.foam);
-      add(sph([0, 0.45, 10.5], 1.65, 10), MA.foam);
+      add(sph([0, 0.75, 4.95], 4.45, 13, [1.02, 0.98, 0.93]), hair);
+      if (man) for (const sx of [-1, 1]) add(box([sx * 3.98, -1.55, 4.0], [0.55, 1.1, 2.4]), hair);
+      else {
+        // a side parting sweeping across the forehead
+        add(sph([-1.5, -2.7, 7.25], 2.3, 8, [1.25, 0.7, 0.5], [0, -0.3, 0]), hair);
+        add(sph([2.0, -2.5, 7.25], 1.9, 8, [1.15, 0.72, 0.52], [0, 0.42, 0]), hair);
+      }
+    }
+    if (style === 'long') {
+      add(sph([0, 1.9, 2.0], 4.3, 12, [1.08, 0.66, 1.25]), hair);
+      for (const sx of [-1, 1]) add(conebt([sx * 4.0, -0.9, 6.0], [sx * 3.9, -0.4, -2.2], 1.15, 0.85, 8), hair);
+    } else if (style === 'bob') {
+      add(sph([0, 1.35, 3.7], 4.75, 12, [1.08, 0.86, 0.94]), hair);
+      for (const sx of [-1, 1]) add(sph([sx * 3.9, -0.7, 2.7], 1.7, 6, [0.7, 1.15, 1.55]), hair);
+    } else if (style === 'ponytail') {
+      add(sph([0, 4.7, 5.3], 1.35, 6), scarf);
+      add(conebt([0, 4.9, 5.2], [0, 6.0, -1.4], 1.55, 0.35, 10), hair);
+    } else if (style === 'bun') {
+      add(sph([0, 4.55, 4.4], 2.25, 9, [1.1, 0.9, 1]), hair);
+    } else if (style === 'braids') {
+      for (const sx of [-1, 1]) {
+        for (let k = 0; k < 6; k++) add(sph([sx * (3.95 + k * 0.05), -0.6 - k * 0.42, 2.6 - k * 1.15], 1.05 - k * 0.07, 6, [1, 1, 1.2]), hair);
+        add(sph([sx * 4.25, -3.0, -4.4], 0.72, 6), scarf);
+      }
+    } else if (style === 'curly') {
+      for (let k = 0; k < 22; k++) {
+        const a = k * 2.4, h = (k / 26) * 1.15;
+        const x = cos(a) * cos(h) * 4.3, y = sin(a) * cos(h) * 4.2 + 0.7;
+        if (y < -2.4 && h < 0.75) continue;
+        add(sph([x, y, 4.6 + sin(h) * 4.0], 1.35, 6), hair);
+      }
+    }
+
+    // ---- hats ----
+    const kind = who.hat;
+    if (kind === 'beanie' || kind === 'pom') {
+      add(sph([0, 0.5, 6.7], 4.55, 13, [1.04, 1.05, kind === 'pom' ? 0.86 : 0.76]), hat);
+      add(cyl([0, 0.45, 6.6], 4.78, 4.62, 1.35, 22), o.camper || kind === 'beanie' ? scarf : MA.foam);
+      if (kind === 'pom') add(sph([0, 0.5, 11.2], 1.45, 8), MA.foam);
+    } else if (kind === 'felt') {
+      add(cyl([0, 0.35, 7.1], 6.0, 5.9, 0.42, 26), hat);
+      add(conebt([0, 0.35, 7.2], [0, 0.6, 10.6], 4.45, 3.0, 20), hat);
+      add(sph([0, 0.6, 10.6], 3.0, 10, [1, 1, 0.36]), hat);
+      add(cyl([0, 0.4, 7.9], 4.4, 4.2, 0.85, 22), MA.woodd);
+      add(conebt([4.0, 0.2, 7.9], [5.4, 1.8, 11.6], 0.55, 0.12, 6), MA.cream);
+    } else if (kind === 'flatcap') {
+      add(sph([0, 0.15, 7.35], 4.75, 13, [1.04, 1.12, 0.4]), hat);
+      add(sph([0, -4.15, 6.95], 2.5, 8, [1.25, 0.8, 0.17]), hat);
+      add(sph([0, 0.3, 9.1], 0.45, 6), hat);
+    } else if (kind === 'trapper') {
+      add(sph([0, 0.4, 7.0], 4.75, 13, [1.06, 1.05, 0.72]), hat);
+      add(sph([0, -3.9, 7.1], 2.3, 8, [1.5, 0.62, 0.55]), MA.woodd);
+      for (const sx of [-1, 1]) add(sph([sx * 4.5, 0.2, 4.3], 2.4, 8, [0.38, 0.95, 1.2]), MA.woodd);
+    } else if (kind === 'beret') {
+      add(sph([1.1, 0.7, 8.15], 4.75, 14, [1.12, 1.14, 0.34], [0, 0.2, 0]), hat);
+      add(cyl([0.4, 0.55, 7.55], 4.0, 4.1, 0.6, 22), hat);
+      add(cyl([1.3, 0.7, 9.85], 0.22, 0.22, 0.8, 6), hat);
+    } else if (kind === 'pillbox') {
+      add(cyl([0, 0.5, 8.35], 4.25, 4.05, 2.4, 22), hat);
+      add(torus(7.4, 4.15, 0.62, 1.0, 0.5), MA.woodd);
+    } else if (kind === 'headscarf') {
+      add(sph([0, 1.25, 5.0], 4.75, 13, [1.04, 0.94, 0.98]), hat);
+      add(sph([0, -0.9, 8.0], 3.0, 9, [1.3, 0.9, 0.42]), hat);
+      add(sph([0, -2.9, -0.35], 0.95, 6), hat);
+    } else if (kind === 'muffs') {
+      for (let k = 0; k < 12; k++) {
+        const a0 = (k / 12) * PI, a1 = ((k + 1) / 12) * PI;
+        add(conebt([cos(a0) * 4.55, 0.3, 4.0 + sin(a0) * 4.9], [cos(a1) * 4.55, 0.3, 4.0 + sin(a1) * 4.9], 0.32, 0.32, 5), MA.iron);
+      }
+      for (const sx of [-1, 1]) add(sph([sx * 4.65, 0.2, 3.6], 1.65, 8, [0.6, 1, 1.05]), child ? hat : MA.foam);
     }
   }));
   chest.add(head);
@@ -134,19 +359,23 @@ export function makePerson(mat, o) {
   const foreLen = 4.6;
   const arms = [-1, 1].map((sx, idx) => {
     const shoulder = new THREE.Group();
-    shoulder.position.set(sx * 4.85, 0, 10.8);
+    shoulder.position.set(sx * (man ? 5.15 : 4.3), 0, 10.6);
     shoulder.add(part(mat, objId, 4 + idx, (add) => {
-      add(sph([0, 0, 0], 1.82, 10), coat);
-      add(conebt([0, 0, 0], [sx * 0.25, 0, -upperLen], 1.82, 1.56, 10), coat);
-      add(sph([sx * 0.25, 0, -upperLen], 1.52, 10), coat);
+      const t = man ? 1 : 0.85;
+      add(sph([0, 0, 0], 1.82 * t, 6), coat);
+      add(conebt([0, 0, 0], [sx * 0.25, 0, -upperLen], 1.78 * t, 1.48 * t, 10), coat);
+      add(sph([sx * 0.25, 0, -upperLen], 1.45 * t, 6), coat);
     }));
 
     const elbow = new THREE.Group();
     elbow.position.set(sx * 0.25, 0, -upperLen);
     const hasProp = (o.mug || o.lantern) && sx > 0;
     elbow.add(part(mat, objId, 4 + idx, (add) => {
-      add(conebt([0, 0, 0], [sx * 0.15, 0, -foreLen], 1.54, 1.36, 10), coat);
-      add(sph([sx * 0.18, 0, -foreLen - 0.55], 1.44, 10), scarf);
+      const t = man ? 1 : 0.85;
+      add(conebt([0, 0, 0], [sx * 0.15, 0, -foreLen], 1.46 * t, 1.22 * t, 10), coat);
+      add(cyl([sx * 0.16, 0, -foreLen + 0.15], 1.5 * t, 1.5 * t, 0.7, 10), furTrim && !man ? MA.foam : gloves);
+      add(sph([sx * 0.18, 0, -foreLen - 0.75], 1.4 * t, 6, [0.9, 0.8, 1.2]), gloves);
+      add(sph([-sx * 0.75, -0.5, -foreLen - 0.4], 0.55 * t, 6), gloves);
       if (hasProp && o.mug) {
         // Mug held upright in right mitten when elbow is bent ~75 deg forward!
         add(cyl([sx * 0.15, -1.75, -foreLen - 0.4], 1.32, 1.42, 3.1, 12, [0.95, 0, 0]), MA.mug);
@@ -518,22 +747,28 @@ export function makePet(mat,cat,index){
   root.add(body);
 
   body.add(part(mat, objId, 1, (add) => {
-    add(sph([0, 0, 6.4], 4.2, 14, [cat?.58:.78, 1.62, cat?.57:.76]), fur);
-    add(sph([0, -2.2, 5.5], 3.2, 12, [cat?.62:.84, 1.35, cat?.46:.62]), MA.dogw);
+    add(sph([0, 0, 6.4], 4.2, 9, [cat?.58:.78, 1.62, cat?.57:.76]), fur);
+    add(sph([0, -2.2, 5.5], 3.2, 8, [cat?.62:.84, 1.35, cat?.46:.62]), MA.dogw);
     add(cyl([0, -5.2, 7.5], cat?2.45:3.1, cat?2.45:3.1, 1.3, 12, [PI / 2, 0, 0]), MA.redS);
-    add(sph([0, -6.4, 6.1], 0.9, 8), MA.gold1);
+    add(sph([0, -6.4, 6.1], 0.9, 6), MA.gold1);
+    for (const sx of [-1, 1]) add(sph([sx * 1.3, -6.0, 6.6], 1.0, 6, [1.3, 0.5, 0.8]), MA.redS);
+    add(sph([0, 3.8, 7.4], 3.2, 6, [cat?0.72:0.9, 1, 0.82]), fur);
   }));
 
   // Articulated pet Head & Neck group
   const neck = new THREE.Group();
   neck.position.set(0, -5.6, 8.2);
   neck.add(part(mat, objId, 1, (add) => {
-    add(sph([0, -1.6, 1.4], 3.5, 14), fur);
-    add(sph([0, cat?-4.3:-4.4, 0.3], cat?1.13:1.8, 10, [0.88, 1.25, 0.72]), MA.dogw);
-    add(sph([0, cat?-5.25:-6.2, 0.7], cat?.5:.82, 8), MA.dark);
+    add(sph([0, -1.6, 1.6], 3.95, 10, [1.06, 1, 0.96]), fur);
+    for (const sx of [-1, 1]) add(sph([sx * 2.1, -3.4, 0.5], 1.5, 6, [1, 0.8, 0.85]), MA.dogw);
+    add(sph([0, cat?-4.3:-4.4, 0.3], cat?1.13:1.8, 6, [0.88, 1.25, 0.72]), MA.dogw);
+    add(sph([0, cat?-5.25:-6.2, 0.7], cat?.5:.82, 6), MA.dark);
     for (const sx of [-1, 1]) {
       add(conebt([sx * 1.8, -0.8, 3.2], [sx * 2.3, -0.7, cat?6.8:6.6], 1.3, cat?.08:.35, 8), fur);
-      add(sph([sx * 1.5, -4.4, 2.2], 0.55, 8), cat?MA.gold:MA.dark);
+      add(sph([sx * 1.6, -5.0, 2.45], 0.72, 6, [0.9, 0.7, 1.1]), cat?MA.gold:MA.dark);
+      add(sph([sx * 1.48, -5.55, 2.75], 0.22, 6), MA.cream);
+      add(conebt([sx * 1.9, -1.1, 3.5], [sx * 2.2, -1.1, cat?5.8:5.7], 0.7, 0.05, 6), MA.blush);
+      if (!cat) add(sph([sx * 3.7, -1.2, 1.6], 1.55, 6, [0.55, 0.9, 1.6]), MA.woodd);
     }
   }));
   body.add(neck);
@@ -548,14 +783,14 @@ export function makePet(mat,cat,index){
     const upper = new THREE.Group();
     upper.position.set(x, y, 4.4);
     upper.add(part(mat, objId, 2 + idx, (add) => {
-      add(sph([0, 0, 0], 1.15, 8), fur);
+      add(sph([0, 0, 0], 1.15, 6), fur);
       add(conebt([0, 0, 0], [0, 0, -2.2], 1.15, 0.98, 8), fur);
     }));
     const paw = new THREE.Group();
     paw.position.set(0, 0, -2.2);
     paw.add(part(mat, objId, 2 + idx, (add) => {
       add(conebt([0, 0, 0], [0, 0, -2.1], 0.98, 0.85, 8), MA.dogw);
-      add(sph([0, -0.3, -2.1], 0.95, 8, [0.95, 1.25, 0.65]), MA.dogw);
+      add(sph([0, -0.3, -2.1], 0.95, 6, [0.95, 1.25, 0.65]), MA.dogw);
     }));
     upper.add(paw);
     body.add(upper);

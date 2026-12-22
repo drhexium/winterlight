@@ -1,0 +1,42 @@
+Carols
+======
+
+Performed and recorded by bands of the United States armed forces. As works of the U.S. federal government
+these recordings are in the public domain in the United States, and Wikimedia Commons marks each one "Public domain".
+Trimmed, matched in loudness, gently equalised and re-encoded for Winterlight. Their use implies no endorsement.
+
+silent.ogg  Silent Night
+  United States Air Force Band, Singing Sergeants (2006)
+  https://commons.wikimedia.org/wiki/File:Silent_Night_-_Singing_Sergeants_-_United_States_Air_Force_Band.mp3
+
+tannenbaum.ogg  O Tannenbaum
+  U.S. Army Band "Pershing's Own", chorus (about 2010)
+  https://commons.wikimedia.org/wiki/File:U.S._Army_Band_-_O_Tannenbaum.ogg
+
+bethlehem.ogg  O Little Town of Bethlehem
+  United States Air Force Band, Singing Sergeants (2004)
+  https://commons.wikimedia.org/wiki/File:O_Little_Town_of_Bethlehem_-_Singing_Sergeants_-_United_States_Air_Force_Band.mp3
+
+hark.ogg  Hark the Herald Angels Sing
+  United States Air Force Band, Singing Sergeants (2004)
+  https://commons.wikimedia.org/wiki/File:Hark_the_Herald_Angels_Sing_-_Singing_Sergeants_-_United_States_Air_Force_Band.mp3
+
+rose.ogg  Lo How a Rose
+  U.S. Army Band "Pershing's Own", chorus (about 2010)
+  https://commons.wikimedia.org/wiki/File:U.S._Army_Band_-_Lo_How_a_Rose.ogg
+
+wenceslas.ogg  Good King Wenceslaus
+  U.S. Army Band "Pershing's Own", chorus (about 2010)
+  https://commons.wikimedia.org/wiki/File:U.S._Army_Band_-_Good_King_Wenceslaus.ogg
+
+midnight.ogg  It Came Upon a Midnight Clear
+  United States Air Force Band, Singing Sergeants (2004)
+  https://commons.wikimedia.org/wiki/File:It_Came_Upon_a_Midnight_Clear_-_Singing_Sergeants_-_United_States_Air_Force_Band.mp3
+
+deck.ogg  Deck the Halls
+  United States Air Force Band, Singing Sergeants (2004)
+  https://commons.wikimedia.org/wiki/File:Deck_the_Halls_-_Singing_Sergeants_-_United_States_Air_Force_Band.mp3
+
+ships.ogg  I Saw Three Ships - O Come All Ye Faithful
+  United States Air Force Band, Singing Sergeants (2004)
+  https://commons.wikimedia.org/wiki/File:I_Saw_Three_Ships_-_O_Come_All_Ye_Faithful_-_Singing_Sergeants_-_United_States_Air_Force_Band.mp3

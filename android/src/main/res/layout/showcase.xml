@@ -5,6 +5,7 @@
     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
         android:layout_gravity="center" android:gravity="center" android:minHeight="44dp"
         android:paddingHorizontal="20dp" android:background="@drawable/fullscreen_chip"
-        android:text="@string/fullscreen" android:textColor="#FAFCFF" android:textSize="14sp"
-        android:fontFamily="sans-serif-medium" android:importantForAccessibility="no"/>
+        android:text="@string/fullscreen" android:textColor="#2A1C27" android:textSize="15sp" android:textStyle="bold|italic"
+        android:drawableStart="@drawable/holly" android:drawablePadding="8dp"
+        android:fontFamily="serif" android:importantForAccessibility="no"/>
 </FrameLayout>

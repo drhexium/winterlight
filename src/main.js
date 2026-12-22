@@ -1,6 +1,9 @@
+import './fonts.js';
 import { MA } from './models.js';
+import { airLight } from './air.js';
 import { depthBlur } from './dof.js';
-import { buildCamp, campView, campHeight } from './camp.js';
+import { createRoom, roomView } from './fireside.js';
+import { buildCamp, campView, campHeight, campPrintBox } from './camp.js';
 import { levels, levelIndex, Governor, lightGrid } from './quality.js';
 import { HALO } from './render.js';
 import { carols } from './carols.js';
@@ -20,9 +23,14 @@ const qs = new URLSearchParams(location.search);
 // Lively can forward keyboard and mouse events from unrelated desktop work.
 const desktop = document.body.hasAttribute('data-wallpaper');
 const governor = new Governor();
+const SCENES = ['village', 'camp', 'fireside'];
+function sceneIndex(v) {
+  const i = SCENES.indexOf(v);
+  return i >= 0 ? i : Math.min(2, Math.max(0, Math.round(Number(v)) || 0));
+}
 let battery = false;
 const S = {
-  scene: ['camp', '1'].includes(qs.get('scene')) ? 1 : 0,
+  scene: sceneIndex(qs.get('scene')),
   campDog: (qs.get('campDog') ?? qs.get('dogs')) === '0' ? 0 : 1,
   squirrels: Math.min(
     3,
@@ -145,6 +153,7 @@ const VIEWS = {
     panY: 50,
   },
 };
+const homeView = () => [VIEWS.village, campView, roomView][S.scene];
 if (!S.scene && qs.get('view') && Object.hasOwn(VIEWS, qs.get('view'))) {
   const iv = VIEWS[qs.get('view')];
   S.yawU = iv.yaw;
@@ -159,7 +168,7 @@ if (!S.scene && qs.get('view') && Object.hasOwn(VIEWS, qs.get('view'))) {
   !qs.has('pany') &&
   !qs.has('elev')
 ) {
-  const iv = S.scene ? campView : VIEWS.village;
+  const iv = homeView();
   S.yawU = iv.yaw;
   S.elevU = iv.elev;
   S.zoom = iv.zoom;
@@ -181,13 +190,29 @@ const scene = new THREE.Scene();
 const initRamp = rampTexture();
 const mat = sceneMaterial(initRamp);
 const worlds = [];
+/* The fireside draws itself; this stand-in only answers the calls the valley scenes need. */
+function fireside() {
+  const none = () => {};
+  const room = createRoom(renderer, () => {
+    governor.restart();
+    if (!desktop && S.scene === 2) sceneHint();
+  });
+  return Object.assign(room, {
+    root: new THREE.Group(),
+    setPopulation: none,
+    warmup: none,
+    actorMap: new Map(),
+  });
+}
 function loadScene(index) {
+  if (index === 2) return (worlds[2] ??= { model: fireside(), ready: false }).model;
   const u = mat.uniforms;
   if (!worlds[index]) {
     u.uNLP.value = 0;
     u.uLP.value = Array.from({ length: 64 }, () => new THREE.Vector4());
     u.uLPGrp.value = new Float32Array(64);
     u.uPondC.value = new THREE.Vector2();
+    u.uTrample.value = null;
     const model = index ? buildCamp(mat) : buildWorld(mat);
     worlds[index] = {
       model,
@@ -196,6 +221,8 @@ function loadScene(index) {
       count: u.uNLP.value,
       grid: lightGrid(u),
       pond: u.uPondC.value,
+      prints: u.uTrample.value,
+      printBox: index ? campPrintBox : [-360, -300, 720, 552],
       ready: false,
     };
     u.uRamps.value.dispose();
@@ -203,6 +230,10 @@ function loadScene(index) {
   }
   const record = worlds[index];
   u.uTreeSnow.value = MA.snowrim;
+  u.uGround.value = MA.ground;
+  u.uDrift.value = MA.drift;
+  u.uTrample.value = record.prints;
+  u.uPrintBox.value.set(...record.printBox);
   u.uCamp.value = index;
   u.uNLP.value = record.count;
   u.uLP.value = record.lights;
@@ -213,7 +244,7 @@ function loadScene(index) {
 }
 let world = loadScene(S.scene);
 function chooseScene(value) {
-  const index = Number(value) === 1 ? 1 : 0;
+  const index = sceneIndex(value);
   if (index === S.scene) return;
   scene.remove(world.root);
   S.scene = index;
@@ -224,7 +255,7 @@ function chooseScene(value) {
     world.warmup(T, 13.5);
     worlds[index].ready = true;
   }
-  const v = index ? campView : VIEWS.village;
+  const v = homeView();
   Object.assign(S, {
     yawU: v.yaw,
     elevU: v.elev,
@@ -235,13 +266,15 @@ function chooseScene(value) {
   camTarget.active = false;
   hoverObj = lastHoverObj = 0;
   lastShadowSunX = -999;
+  if (index === 2) world.resize(W, H, active);
   updateParticleScale();
   governor.restart();
   if (!desktop) {
-    sceneHint();
+    if (world.isRoom && !world.ready) say('Lighting the fire…', 6000);
+    else sceneHint();
     syncUI();
     const url = new URL(location.href);
-    url.searchParams.set('scene', index ? 'camp' : 'village');
+    url.searchParams.set('scene', SCENES[index]);
     for (const key of ['view', 'yaw', 'zoom', 'panx', 'pany', 'elev'])
       url.searchParams.delete(key);
     history.replaceState(null, '', url);
@@ -277,15 +310,22 @@ const shMat = shadowMaterial();
 
 /* Soft directional shadow map pass (moonlight at night, sunlight by day) */
 const SHADOW_RES = profile.shadow;
+function shadowDepth(size) {
+  const t = new THREE.DepthTexture(size, size);
+  t.compareFunction = THREE.LessEqualCompare; // the GPU blends four comparisons per read
+  t.minFilter = t.magFilter = THREE.LinearFilter;
+  return t;
+}
 const rtShadow = new THREE.WebGLRenderTarget(SHADOW_RES, SHADOW_RES, {
   minFilter: THREE.NearestFilter,
   magFilter: THREE.NearestFilter,
   depthBuffer: true,
   type: THREE.UnsignedByteType,
+  depthTexture: shadowDepth(SHADOW_RES),
 });
 const moving = rtShadow.clone();
 moving.setSize(Math.min(1024, profile.shadow), Math.min(1024, profile.shadow));
-mat.uniforms.uMovingShadow.value = moving.texture;
+mat.uniforms.uMovingMap.value = moving.depthTexture;
 mat.uniforms.uTaps.value = profile.taps;
 const shadowCam = new THREE.OrthographicCamera(-410, 410, 410, -410, 40, 1280);
 shadowCam.up.set(0, 0, 1);
@@ -305,6 +345,7 @@ function updateShadowCamera() {
     shadowCam.matrixWorldInverse,
   );
   mat.uniforms.uShadowTex.value = rtShadow.texture;
+  mat.uniforms.uShadowMap.value = rtShadow.depthTexture;
 }
 updateShadowCamera();
 
@@ -361,6 +402,7 @@ const postMat = new THREE.ShaderMaterial({
     uGlow: { value: 1 },
     uPan: { value: 0 },
     uHor: { value: 0.56 },
+    uMoonAt: { value: new THREE.Vector2(0.22, 0.94) },
     uForest: { value: 0 },
     uAurora: { value: 1 },
     uEvents: { value: 1 },
@@ -370,6 +412,9 @@ const postMat = new THREE.ShaderMaterial({
     uSkyGain: { value: 0.88 },
     tDepth: { value: null },
     tSoft: { value: null },
+    tAir: { value: null },
+    uAirDiv: { value: 2 },
+    uShade: { value: 1 },
     uNear: { value: 10 },
     uFar: { value: 5400 },
     uFocus: { value: 700 },
@@ -405,6 +450,7 @@ const postScene = new THREE.Scene();
 postScene.add(quad);
 const postCam = new THREE.Camera();
 const lens = depthBlur(renderer);
+const air = airLight(renderer);
 
 function resize() {
   const ih = window.innerHeight;
@@ -428,7 +474,9 @@ function resize() {
   lightMask.setSize(Math.ceil(W / 2), Math.ceil(H / 2));
   const divisor = active === 2 ? 2 : 4;
   haloBuffer.setSize(Math.ceil(W / divisor), Math.ceil(H / divisor));
+  if (world.isRoom) world.resize(W, H, active);
   lens.resize(W, H, active < 2 ? 4 : 2);
+  air.resize(W, H, active < 1 ? 4 : 2);
   if (rtC?.width === W && rtC.height === H) return;
   rtC?.dispose();
   rtI?.dispose();
@@ -457,6 +505,7 @@ function resize() {
   updateParticleScale();
 }
 function updateParticleScale() {
+  if (world.isRoom) return;
   const ptScale = Math.max(0.85, H / 480);
   for (const p of [world.snow, world.smoke, world.bursts.points]) {
     if (p.material.uniforms.uSz) p.material.uniforms.uSz.value = ptScale;
@@ -473,11 +522,12 @@ const lerp3 = (a, b, t) => [
 ];
 
 function dayState(h) {
+  // the winter sun sets at five: gold at 17:00, rose and violet by 18:00
   const day = Math.min(
     1,
-    Math.max(0, sstep(5.8, 8.2, h) - sstep(16.6, 19.2, h)),
+    Math.max(0, sstep(5.8, 8.2, h) - sstep(15.7, 18.4, h)),
   );
-  const dusk = Math.max(0, 1 - Math.abs(h - 18.0) / 1.55);
+  const dusk = sstep(15.4, 16.9, h) * (1 - sstep(17.4, 19.6, h));
   const dawn = Math.max(0, 1 - Math.abs(h - 6.7) / 1.35);
   return { day, dusk: Math.min(1, dusk), dawn: Math.min(1, dawn) };
 }
@@ -488,7 +538,7 @@ function fmtHour(h) {
   return String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
 }
 
-/* ---------------- Web Audio synthesizer ---------------- */
+/* ---------------- Carols and interactive sounds ---------------- */
 const soundtrack = carols(!desktop);
 soundtrack.pause(document.hidden);
 soundtrack.set(S.music, S.volume);
@@ -531,6 +581,26 @@ function tone(f, d = 1, type = 'sine', vol = 0.12, when = 0, slide = 0) {
 }
 
 const sfx = {
+  // short snaps of filtered noise; loud = 1 for a stoked log
+  crackle(loud = 0.3) {
+    const a = ensureAudio();
+    if (!a || !S.sound) return;
+    const pops = loud > 0.6 ? 14 : 1 + Math.floor(Math.random() * 3);
+    for (let i = 0; i < pops; i++) {
+      const n = Math.floor(a.sampleRate * (0.008 + Math.random() * 0.03));
+      const buf = a.createBuffer(1, n, a.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let k = 0; k < n; k++) d[k] = (Math.random() * 2 - 1) * Math.exp((-7 * k) / n);
+      const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+      s.buffer = buf;
+      f.type = 'bandpass';
+      f.frequency.value = 900 + Math.random() * 3200;
+      f.Q.value = 0.8;
+      g.gain.value = (0.1 + Math.random() * 0.25) * (0.5 + loud * 0.6);
+      s.connect(f).connect(g).connect(a.destination);
+      s.start(a.currentTime + Math.random() * (loud > 0.6 ? 0.9 : 0.35));
+    }
+  },
   bell() {
     [
       [196, 1.0],
@@ -636,6 +706,10 @@ function drawSelection() {
   renderer.setRenderTarget(previous);
 }
 
+function pickRoom(cx, cy) {
+  const r = canvas.getBoundingClientRect();
+  return world.pick((cx / r.width) * 2 - 1, 1 - (cy / r.height) * 2);
+}
 function pickObjAt(cx, cy) {
   if (!hoverObj) drawSelection();
   const x = Math.floor((cx / canvas.getBoundingClientRect().width) * W);
@@ -658,9 +732,11 @@ const hs = {
 const hint = document.getElementById('hint');
 const villageHint = hint.textContent;
 function sceneHint() {
-  hint.textContent = S.scene
-    ? 'Drag to orbit · Scroll to zoom · Click a camper to say hello'
-    : villageHint;
+  hint.textContent = [
+    villageHint,
+    'Drag to orbit · Scroll to zoom · Click a camper to say hello',
+    'Drag to look around · Scroll to zoom · Click the fire to stoke it',
+  ][S.scene];
 }
 sceneHint();
 let toastLockedUntil = 0;
@@ -802,7 +878,12 @@ if (!desktop) {
   canvas.addEventListener('pointerup', (e) => {
     mouse.down = false;
     canvas.style.cursor = hoverObj ? 'pointer' : 'grab';
-    if (mouse.moved < 5) {
+    if (mouse.moved < 5 && world.isRoom) {
+      const spot = pickRoom(e.clientX, e.clientY)?.name;
+      if (!spot) return;
+      say(world.react(spot));
+      ({ fire: () => sfx.crackle(1), window: sfx.wind, tree: sfx.click, wreath: sfx.click, stockings: sfx.chime, gifts: sfx.chime, cookies: sfx.ding }[spot] ?? sfx.click)();
+    } else if (mouse.moved < 5) {
       const objId = pickObjAt(e.clientX, e.clientY);
       const info = ID2INFO.get(objId);
       activate(info && KINDS.has(info.kind) ? info : null, objId);
@@ -855,7 +936,7 @@ function renderStyle(value) {
   if (before !== S.px) resize();
 }
 function goView(key) {
-  const v = S.scene ? campView : VIEWS[key];
+  const v = S.scene ? homeView() : VIEWS[key];
   if (!v) return;
   camTarget.yaw = v.yaw;
   camTarget.elev = v.elev;
@@ -920,6 +1001,7 @@ function buildUI() {
       <select id="u_scene">
         <option value="0">Village</option>
         <option value="1">Forest camp</option>
+        <option value="2">Fireside</option>
       </select>
     </label>
     <div class="sec-title">Display</div>
@@ -1172,12 +1254,12 @@ function syncUI() {
   const byId = (id) => document.getElementById(id);
   byId('u_scene').value = String(S.scene);
   byId('u_cover').closest('label').style.display = S.scene ? 'none' : 'flex';
-  byId('lifeTitle').textContent = S.scene ? 'Camp life' : 'Village life';
+  byId('lifeTitle').textContent = ['Village life', 'Camp life', 'Outside the window'][S.scene];
   for (const key of ['people', 'cats', 'dogs'])
     byId('u_' + key).closest('label').style.display = S.scene ? 'none' : 'flex';
   for (const key of ['campers', 'campDog', 'squirrels']) {
     const input = byId('u_' + key);
-    input.closest('label').style.display = S.scene ? 'flex' : 'none';
+    input.closest('label').style.display = S.scene === 1 ? 'flex' : 'none';
     input.value = S[key];
     byId('v_' + key).textContent = S[key];
   }
@@ -1341,7 +1423,7 @@ const upv = new THREE.Vector3(0, 0, 1);
 const _target = new THREE.Vector3();
 const _off = new THREE.Vector3();
 
-function setCamera(t, dt) {
+function easeCamera(dt) {
   if (camTarget.active) {
     const k = Math.min(1, dt * 5.2);
     S.yawU += (camTarget.yaw - S.yawU) * k;
@@ -1364,7 +1446,9 @@ function setCamera(t, dt) {
       camTarget.active = false;
     }
   }
-
+}
+function setCamera(t, dt) {
+  easeCamera(dt);
   const since = performance.now() / 1000 - S.lastInt;
   const calm = Math.min(1, Math.max(0, (since - 5) / 7));
   const amp = S.auto && S.autoSpeed > 0 ? calm : 0;
@@ -1415,15 +1499,20 @@ function setCamera(t, dt) {
     -Math.log(S.zoom),
   );
   mat.uniforms.uCamPos.value.copy(cam.position);
-  postMat.uniforms.uPan.value = (yaw * 460) / Math.max(0.45, S.zoom);
   const pitchDown = Math.atan2(
     cam.position.z - _target.z,
     Math.hypot(cam.position.x - _target.x, cam.position.y - _target.y),
   );
-  postMat.uniforms.uForest.value = S.scene;
-  postMat.uniforms.uHor.value = Math.min(
-    0.76,
-    Math.max(0.3, 0.59 - (pitchDown - 17.5 * DEG) * 0.92),
+  // Everything in the sky is placed by its true angle, in screen heights, so it turns with the hills
+  const lens = 2 * Math.tan((cam.fov * DEG) / 2);
+  const heightOf = (up) => 0.5 + Math.tan(Math.max(-1.2, Math.min(1.2, up * DEG + pitchDown))) / lens;
+  const pan = Math.tan(Math.max(-1.2, Math.min(1.2, yaw))) / lens;
+  postMat.uniforms.uPan.value = pan;
+  postMat.uniforms.uHor.value = Math.min(0.9, Math.max(0.3, heightOf(-4)));
+  const tall = cam.aspect < 0.8; // on a phone the horn fills the middle, so the moon stands beside it
+  postMat.uniforms.uMoonAt.value.set(
+    (S.scene ? 0.485 : tall ? 0.66 : 0.135) + pan / cam.aspect,
+    Math.min(tall ? 0.9 : 0.935, heightOf(S.scene ? 4.2 : tall ? 7.5 : 3.0)),
   );
 }
 
@@ -1463,7 +1552,7 @@ function updateLights(t, dt) {
 
   // Dynamic sun/moon key light angle shifts subtly between moonlight and daytime sun
   const sunAng = -0.65 + day * 0.35;
-  u.uL1.value.set(sunAng, -0.45, 0.7 + day * 0.12).normalize();
+  u.uL1.value.set(sunAng, -0.45 + (1 - day) * 0.95, 0.7 + day * 0.12).normalize();
 
   // Calibrated natural winter ambient, moonlight & daylight curves (no blown-out midnight snow!)
   const ambK = S.ambLight / 100;
@@ -1480,8 +1569,8 @@ function updateLights(t, dt) {
   );
   u.uC1.value.set(
     (C1[0] + dusk * 0.34) * ks * keyK,
-    (C1[1] - dusk * 0.09) * ks * keyK,
-    (C1[2] - dusk * 0.24) * ks * keyK,
+    (C1[1] - dusk * 0.12) * ks * keyK,
+    (C1[2] - dusk * 0.32) * ks * keyK,
   );
   u.uC2.value.set(
     (C2[0] + dusk * 0.24) * ambK,
@@ -1591,6 +1680,7 @@ function frame_(now) {
   T += dt;
 
   updateLights(T, dt);
+  if (world.isRoom) return drawRoom(now, dt);
 
   const gust = hs.gust > 0 ? Math.sin(Math.min(1, hs.gust / 3.5) * Math.PI) : 0;
   const wnd = S.wind / 100;
@@ -1607,6 +1697,19 @@ function frame_(now) {
   );
   wsn.uDay.value = mat.uniforms.uDay.value;
 
+  {
+    const m = world.mist.material.uniforms,
+      u = mat.uniforms,
+      day = u.uDay.value;
+    m.uTime.value = T;
+    const c = lerp3(
+      lerp3([0.25, 0.36, 0.54], [1.12, 1.18, 1.27], day),
+      [0.80, 0.52, 0.55],
+      Math.max(u.uDusk.value, u.uDawn.value) * 0.6,
+    );
+    m.uTint.value.set(...c).multiplyScalar(S.skyLight / 88);
+    m.uAmount.value = 1.15 - 0.55 * day;
+  }
   world.setSnow?.(S.snowCover / 100, active);
   world.update(T, dt, S.hour, hs.bell);
   mat.uniforms.uTime.value = T;
@@ -1693,12 +1796,34 @@ function frame_(now) {
     quad.material = postMat;
   }
 
+  // Contact shade and glowing air, from the depth just drawn
+  {
+    const u = mat.uniforms;
+    const dark = 1 - u.uDay.value * 0.94;
+    const k = (S.glow / 100) * dark * 0.26;
+    air.run(
+      rtC.depthTexture,
+      cam,
+      world.airLamps ?? u.uLP.value,
+      S.glow > 0 && dark > 0.08 ? u.uNLP.value : 0,
+      (i) => {
+        const g = u.uLPGrp.value[i];
+        const lamp = g > 5 && g !== 13;
+        return k * flick[g] * (lamp ? u.uLampEmis.value : 0.4 * u.uWinEmis.value);
+      },
+      S.scene ? k * 3.2 * flick[15] : 0,
+      profile.air,
+    );
+    postMat.uniforms.tAir.value = air.texture;
+    postMat.uniforms.uAirDiv.value = air.divisor;
+    postMat.uniforms.tDepth.value = rtC.depthTexture;
+  }
+
   // Soft focus: strength is the user's choice on every preset and render style
   const dof = S.dof / 100;
   if (dof > 0) {
     lens.run(rtC.texture);
     postMat.uniforms.tSoft.value = lens.texture;
-    postMat.uniforms.tDepth.value = rtC.depthTexture;
     quad.material = postMat;
   }
   postMat.uniforms.uDof.value = dof;
@@ -1712,6 +1837,31 @@ function frame_(now) {
   renderer.setClearColor(0x000000, 1);
   renderer.clear();
   renderer.render(postScene, postCam);
+  frame++;
+}
+
+function drawRoom(now, dt) {
+  const u = mat.uniforms;
+  const calm = Math.min(1, Math.max(0, (now / 1000 - S.lastInt - 5) / 7));
+  easeCamera(dt);
+  world.draw(
+    S,
+    T,
+    dt,
+    { day: u.uDay.value, dusk: u.uDusk.value, dawn: u.uDawn.value },
+    S.auto && S.autoSpeed > 0 ? calm : 0,
+  );
+  if (S.sound && AC && Math.random() < dt * 1.6) sfx.crackle();
+  if (!desktop && mouse.inside && !mouse.down && mouse.dirty && now - lastPickMs > 110) {
+    mouse.dirty = false;
+    lastPickMs = now;
+    const spot = pickRoom(mouse.x, mouse.y);
+    canvas.style.cursor = spot ? 'pointer' : 'grab';
+    if (performance.now() > toastLockedUntil) {
+      if (spot) hint.textContent = spot.label;
+      hint.classList.toggle('active', !!spot);
+    }
+  }
   frame++;
 }
 
