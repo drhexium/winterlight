@@ -16,8 +16,14 @@ const page = (await readFile('index.html', 'utf8'))
       font-size:14px;font-weight:800}
     nav a {color:#8f2133;text-decoration:none}
     nav a:last-child {color:#245441;border-left:1px solid #b3843a;padding-left:12px}
+    nav a {position:relative}
+    nav a::after {content:'';position:absolute;inset:-12px -6px}
+    nav a:first-child::after {left:-20px} nav a:last-child::after {right:-20px}
+    /* on phones the settings box spans the whole width: let taps through its empty part */
+    #hud-wrap {pointer-events:none} #hud-wrap > * {pointer-events:auto}
     nav a:hover, nav a:focus-visible {text-decoration:underline}
-    @media(max-width:510px){nav a:last-child{display:none}nav{font-size:13px;left:20px}}
+    @media(max-width:510px){nav a:last-child{display:none}nav a:first-child::after{right:-20px}nav{font-size:13px;left:20px}}
+    @media(max-width:350px){nav{padding:9px 10px;left:14px}nav a:first-child::after{left:-12px;right:-12px}}
     #fallback{display:block;width:100vw;height:100vh;object-fit:cover}
     #fallback[hidden],nav[hidden]{display:none}
   `)
