@@ -5,7 +5,7 @@ const path = require('node:path');
  const b=await chromium.launch({channel:'chrome',args:['--enable-gpu']});
  try{
  const p=await b.newPage();
- for(const [scene,cam] of [['village','&zoom=.67&panx=31&pany=3&yaw=.05&elev=-.03'],['camp','&zoom=.365&panx=14&pany=-5&yaw=0&elev=-.065'],['fireside','&zoom=1.3']]){
+ for(const [scene,cam] of [['village','&zoom=.67&panx=31&pany=3&yaw=.05&elev=-.03'],['camp','&zoom=.365&panx=14&pany=-5&yaw=0&elev=-.065'],['fireside','&zoom=1']]){
  for(const wide of [false,true]){
  await p.setViewportSize(wide?{width:1280,height:720}:{width:720,height:1600});
  await p.goto(require('url').pathToFileURL(path.resolve('wallpaper.html')).href+'?auto=0&snow=0&dof=20&scene='+scene+(wide?'':cam));
